@@ -1,0 +1,31 @@
+# deps / build
+node_modules/
+.next/
+out/
+build/
+*.tsbuildinfo
+next-env.d.ts
+
+# env
+.env
+.env.*
+!.env.example
+
+# local data (never commit photos, models, dumps)
+media/**
+!media/*/
+!media/*/.gitkeep
+model_cache/**
+!model_cache/.gitkeep
+backups/
+
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+
+# misc
+.DS_Store
+Thumbs.db
+*.log

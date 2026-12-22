@@ -1,0 +1,66 @@
+# CopOrDrop local infrastructure.
+# Next.js runs natively on Windows (npm run dev); only Postgres and the AI worker run here.
+name: copordrop
+
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-copordrop}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-copordrop_local}
+      POSTGRES_DB: ${POSTGRES_DB:-copordrop}
+    # Small-footprint tuning for a 16 GB laptop.
+    command:
+      - postgres
+      - -c
+      - shared_buffers=256MB
+      - -c
+      - effective_cache_size=512MB
+      - -c
+      - work_mem=16MB
+      - -c
+      - maintenance_work_mem=128MB
+      - -c
+      - max_connections=30
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      # Named volume (inside WSL2), NOT a Windows bind mount: bind mounts break
+      # Postgres permissions/fsync and are slow.
+      - pgdata:/var/lib/postgresql/data
+    shm_size: 128m
+    mem_limit: 768m
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  worker:
+    build: ./worker
+    environment:
+      MODEL_CACHE_DIR: /models
+      MEDIA_DIR: /media
+      # Windows bind mounts do not forward file-change events into WSL2.
+      WATCHFILES_FORCE_POLLING: "true"
+    command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--reload", "--reload-dir", "app"]
+    ports:
+      - "127.0.0.1:${WORKER_PORT:-8000}:8000"
+    volumes:
+      - ./worker:/app
+      - ./media:/media
+      # Single shared model-weight cache; weights are never baked into the image.
+      - ./model_cache:/models
+    # Raised in Slice 2 when models are loaded.
+    mem_limit: 1g
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 15s
+    restart: unless-stopped
+
+volumes:
+  pgdata:
