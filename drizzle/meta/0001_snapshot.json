@@ -1,0 +1,269 @@
+{
+  "id": "4b741ba9-6dc9-496d-852f-8ab7fad3aba6",
+  "prevId": "c8271057-7feb-4dd2-8669-b6cb42add40d",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {
+    "public.wardrobe_items": {
+      "name": "wardrobe_items",
+      "schema": "",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "name": {
+          "name": "name",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "category": {
+          "name": "category",
+          "type": "garment_category",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "sub_category": {
+          "name": "sub_category",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "occasion_bands": {
+          "name": "occasion_bands",
+          "type": "occasion_band[]",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "visual_weight": {
+          "name": "visual_weight",
+          "type": "visual_weight",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "craft_origin": {
+          "name": "craft_origin",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "colors_lab": {
+          "name": "colors_lab",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'[]'::jsonb"
+        },
+        "original_image_path": {
+          "name": "original_image_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cutout_image_path": {
+          "name": "cutout_image_path",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "image_sha256": {
+          "name": "image_sha256",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "wear_count": {
+          "name": "wear_count",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 0
+        },
+        "last_worn_at": {
+          "name": "last_worn_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "tailoring_note": {
+          "name": "tailoring_note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "wear_test_status": {
+          "name": "wear_test_status",
+          "type": "wear_test_status",
+          "typeSchema": "public",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'core_staple'"
+        },
+        "user_confirmed_tags": {
+          "name": "user_confirmed_tags",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "user_confirmed_fields": {
+          "name": "user_confirmed_fields",
+          "type": "text[]",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'{}'"
+        },
+        "garment_specs": {
+          "name": "garment_specs",
+          "type": "jsonb",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "updated_at": {
+          "name": "updated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "deleted_at": {
+          "name": "deleted_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "wardrobe_items_live_sha_idx": {
+          "name": "wardrobe_items_live_sha_idx",
+          "columns": [
+            {
+              "expression": "image_sha256",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"wardrobe_items\".\"deleted_at\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wardrobe_items_category_idx": {
+          "name": "wardrobe_items_category_idx",
+          "columns": [
+            {
+              "expression": "category",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "wardrobe_items_created_idx": {
+          "name": "wardrobe_items_created_idx",
+          "columns": [
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {},
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {},
+      "isRLSEnabled": false
+    }
+  },
+  "enums": {
+    "public.garment_category": {
+      "name": "garment_category",
+      "schema": "public",
+      "values": [
+        "shirt",
+        "tshirt",
+        "pants",
+        "shorts",
+        "outerwear",
+        "shoes",
+        "socks",
+        "hat",
+        "accessory",
+        "kurta",
+        "nehru_jacket",
+        "dupatta",
+        "ethnic_bottom"
+      ]
+    },
+    "public.occasion_band": {
+      "name": "occasion_band",
+      "schema": "public",
+      "values": [
+        "daily_errand",
+        "work_smart",
+        "casual_hangout",
+        "festive_day",
+        "wedding_evening"
+      ]
+    },
+    "public.visual_weight": {
+      "name": "visual_weight",
+      "schema": "public",
+      "values": [
+        "plain",
+        "subtle_weave",
+        "block_print",
+        "embroidery",
+        "metallic_border"
+      ]
+    },
+    "public.wear_test_status": {
+      "name": "wear_test_status",
+      "schema": "public",
+      "values": [
+        "trial_30d",
+        "core_staple",
+        "archived"
+      ]
+    }
+  },
+  "schemas": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "views": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

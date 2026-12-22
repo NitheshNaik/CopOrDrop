@@ -52,7 +52,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
   --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
 
   --color-background: var(--background);
@@ -83,12 +83,25 @@
 }
 
 @layer base {
+  @media (pointer: fine) {
+    html {
+      overscroll-behavior: none;
+    }
+  }
   * {
     @apply border-border outline-ring/50;
   }
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  label {
+    touch-action: manipulation;
+  }
   body {
     @apply bg-background text-foreground font-sans antialiased;
-    font-feature-settings: "cv11", "ss01";
+    -webkit-tap-highlight-color: transparent;
   }
   h1,
   h2,

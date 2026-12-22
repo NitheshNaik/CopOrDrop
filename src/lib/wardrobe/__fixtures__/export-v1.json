@@ -1,0 +1,61 @@
+{
+  "format": "copordrop.wardrobe",
+  "version": 1,
+  "exported_at": "2026-12-22T10:00:00.000Z",
+  "items": [
+    {
+      "id": "0b9c2f4e-8f1a-4d3b-9a51-1c2d3e4f5a60",
+      "name": "Ivory chanderi kurta",
+      "category": "kurta",
+      "sub_category": null,
+      "occasion_bands": ["festive_day", "wedding_evening"],
+      "visual_weight": "subtle_weave",
+      "craft_origin": "chanderi",
+      "tailoring_note": "Shorten sleeves by 2 cm",
+      "wear_test_status": "core_staple",
+      "garment_specs": {
+        "measurements_cm": { "chest_flat": 56, "shoulder": 46, "length": 102, "sleeve": 62 },
+        "size": null,
+        "fabric": { "primary": "chanderi silk-cotton", "blend_notes": null, "weight_tier": "light", "stretch": "none", "drape": "fluid", "shrinkage_risk": "medium" },
+        "fit_confidence": "high"
+      },
+      "colors_lab": [],
+      "original_image_path": "originals/1111111111111111111111111111111111111111111111111111111111111111.jpg",
+      "cutout_image_path": null,
+      "image_sha256": "1111111111111111111111111111111111111111111111111111111111111111",
+      "wear_count": 3,
+      "last_worn_at": "2026-11-02T18:30:00.000Z",
+      "user_confirmed_tags": true,
+      "user_confirmed_fields": ["category", "name"],
+      "created_at": "2026-10-01T09:00:00.000Z",
+      "updated_at": "2026-11-02T18:30:00.000Z"
+    },
+    {
+      "id": "6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d",
+      "name": "Tan kolhapuris",
+      "category": "shoes",
+      "sub_category": "sandals_juttis_kolhapuris",
+      "occasion_bands": ["casual_hangout", "festive_day"],
+      "visual_weight": "plain",
+      "craft_origin": "leather",
+      "tailoring_note": null,
+      "wear_test_status": "trial_30d",
+      "garment_specs": {
+        "measurements_cm": {},
+        "size": { "system": "UK", "value": 9 },
+        "fabric": { "primary": null, "blend_notes": null, "weight_tier": null, "stretch": null, "drape": null, "shrinkage_risk": null },
+        "fit_confidence": "high"
+      },
+      "colors_lab": [],
+      "original_image_path": "originals/2222222222222222222222222222222222222222222222222222222222222222.png",
+      "cutout_image_path": null,
+      "image_sha256": "2222222222222222222222222222222222222222222222222222222222222222",
+      "wear_count": 0,
+      "last_worn_at": null,
+      "user_confirmed_tags": true,
+      "user_confirmed_fields": ["category", "name"],
+      "created_at": "2026-12-01T09:00:00.000Z",
+      "updated_at": "2026-12-01T09:00:00.000Z"
+    }
+  ]
+}

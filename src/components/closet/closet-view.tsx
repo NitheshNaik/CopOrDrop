@@ -1,0 +1,127 @@
+"use client";
+
+import { MotionConfig } from "motion/react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { WardrobeItem } from "@/lib/db/schema";
+import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
+import { cn } from "@/lib/utils";
+import { AddItemDialog } from "./add-item-dialog";
+import { ExportImportMenu } from "./export-import-menu";
+import { FilterBar } from "./filter-bar";
+import { ItemCard } from "./item-card";
+import { ItemInspector } from "./item-inspector";
+
+const isNarrow = () => window.matchMedia("(max-width: 1023px)").matches;
+
+export function ClosetView({
+  items,
+  filters,
+  selected,
+  totalCount,
+}: {
+  items: WardrobeItem[];
+  filters: ClosetFilters;
+  selected: WardrobeItem | null;
+  totalCount: number;
+}) {
+  const [pending, setPending] = useState(false);
+  const onPendingChange = useCallback((p: boolean) => setPending(p), []);
+  const listScroll = useRef(0);
+  const lastSelected = useRef<string | null>(null);
+
+  // Phones show list and record separately: remember list position, restore on return.
+  useEffect(() => {
+    if (selected) {
+      lastSelected.current = selected.id;
+      if (isNarrow()) window.scrollTo({ top: 0 });
+    } else if (lastSelected.current) {
+      const id = lastSelected.current;
+      lastSelected.current = null;
+      if (isNarrow()) window.scrollTo({ top: listScroll.current });
+      document.getElementById(`card-${id}`)?.focus({ preventScroll: true });
+    }
+  }, [selected]);
+
+  const index = selected ? items.findIndex((i) => i.id === selected.id) : -1;
+  const nextId = index >= 0 ? (items[index + 1] ?? items[index - 1])?.id ?? null : null;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div
+        className={cn(
+          "mx-auto grid max-w-[1440px] gap-10 px-5 py-8 sm:px-8 lg:gap-12",
+          selected && "lg:grid-cols-[minmax(0,1fr)_420px]",
+        )}
+      >
+        <section aria-labelledby="closet-title" className={cn("grid content-start gap-8", selected && "max-lg:hidden")}>
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 id="closet-title" className="text-5xl font-light text-balance">
+                Closet
+              </h1>
+              {totalCount > 0 && (
+                <p className="mt-2 text-sm text-muted-foreground tabular-nums">
+                  {totalCount} {totalCount === 1 ? "piece" : "pieces"} in total
+                </p>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              {totalCount > 0 && <AddItemDialog filters={filters} />}
+              <ExportImportMenu />
+            </div>
+          </div>
+
+          {totalCount === 0 ? (
+            <div className="grid max-w-lg gap-4 border-t border-border pt-8">
+              <h2 className="text-2xl font-normal">Start with one garment</h2>
+              <p className="text-muted-foreground">
+                Add a photo, pick a category and give it a name. Everything stays on this computer. Measurements and
+                fabric details can come later.
+              </p>
+              <div>
+                <AddItemDialog filters={filters} triggerLabel="Add your first garment" />
+              </div>
+            </div>
+          ) : (
+            <>
+              <FilterBar filters={filters} selectedId={selected?.id ?? null} resultCount={items.length} onPendingChange={onPendingChange} />
+              {items.length === 0 ? (
+                <p className="border-t border-border pt-8 text-muted-foreground">
+                  Nothing matches these filters. Remove one or clear them all.
+                </p>
+              ) : (
+                <ul
+                  aria-label="Garments"
+                  className={cn(
+                    "grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity sm:grid-cols-3 xl:grid-cols-4",
+                    selected ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-4 xl:grid-cols-5",
+                    pending && "opacity-60",
+                  )}
+                >
+                  {items.map((item, i) => (
+                    <ItemCard
+                      key={item.id}
+                      item={item}
+                      href={`/closet${filtersToSearch(filters, item.id)}`}
+                      selected={item.id === selected?.id}
+                      eager={i < 8}
+                      onOpen={() => {
+                        listScroll.current = window.scrollY;
+                      }}
+                    />
+                  ))}
+                </ul>
+              )}
+            </>
+          )}
+        </section>
+
+        {selected && (
+          <aside aria-label="Garment details" className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
+            <ItemInspector key={selected.id} item={selected} filters={filters} nextId={nextId} />
+          </aside>
+        )}
+      </div>
+    </MotionConfig>
+  );
+}
