@@ -8,7 +8,6 @@ import type { WardrobeItem } from "@/lib/db/schema";
 import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
 import { cn } from "@/lib/utils";
 import { AddItemDialog } from "./add-item-dialog";
-import { ExportImportMenu } from "./export-import-menu";
 import { ActiveFilters, KindChips, ResultCount, useClosetFilters } from "./filter-bar";
 import { ItemCard } from "./item-card";
 import { ItemInspector } from "./item-inspector";
@@ -95,15 +94,12 @@ export function ClosetView({
             title="Closet"
             titleAside={totalCount > 0 ? <ResultCount state={filterState} count={items.length} /> : undefined}
             actions={
-              <div className="flex flex-wrap items-center justify-end gap-2">
-                {totalCount > 0 && (
-                  <>
-                    <KindChips state={filterState} counts={kindCounts} />
-                    <AddItemDialog filters={filters} />
-                  </>
-                )}
-                <ExportImportMenu />
-              </div>
+              totalCount > 0 && (
+                <div className="flex flex-wrap items-center justify-end gap-2">
+                  <KindChips state={filterState} counts={kindCounts} />
+                  <AddItemDialog filters={filters} />
+                </div>
+              )
             }
           />
 

@@ -35,15 +35,7 @@ const OPTIONAL_ROWS = new Set<StyleWeightKey>(["taste", "inspiration"]);
 
 type Locks = Partial<Record<Slot, string | null>>;
 
-export function OutfitStudio({
-  initial,
-  initialOccasion,
-  initialIgnore,
-}: {
-  initial: GenerateResult;
-  initialOccasion: OccasionBand;
-  initialIgnore: boolean;
-}) {
+export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { initial: GenerateResult; initialOccasion: OccasionBand; initialIgnore: boolean }) {
   const [inspiredBy, setInspiredBy] = useState<string | null>(initial.inspiredBy);
   const router = useRouter();
   const [, startTransition] = useTransition();
@@ -93,8 +85,7 @@ export function OutfitStudio({
     if (r?.outfits[0]) setCurrent(r.outfits[0]);
   }
 
-  const currentIds = (): Partial<Record<Slot, string | null>> =>
-    Object.fromEntries(SLOTS.map((s) => [s, current?.pieces[s]?.id ?? null]));
+  const currentIds = (): Partial<Record<Slot, string | null>> => Object.fromEntries(SLOTS.map((s) => [s, current?.pieces[s]?.id ?? null]));
 
   const actions = {
     onSwap(slot: Slot, dir: 1 | -1) {
@@ -147,49 +138,51 @@ export function OutfitStudio({
         <PageHeader
           title="Outfits"
           actions={
-            <fieldset>
-              <legend className="sr-only">Occasion</legend>
-              <div className="flex flex-wrap gap-2">
-                {OCCASION_BANDS.map((o) => (
-                  <label
-                    key={o}
-                    className={cn(
-                      // Same press surface as the primary button: the chosen occasion is filled, the rest are outlined.
-                      "press inline-flex h-9 cursor-pointer items-center rounded-md border-2 border-foreground px-3 text-sm font-bold whitespace-nowrap has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
-                      occasion === o ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
-                    )}
-                  >
-                    <input
-                      type="radio"
-                      name="occasion"
-                      value={o}
-                      className="sr-only"
-                      checked={occasion === o}
-                      onChange={() => {
-                        setOccasion(o);
-                        void generate({ occasion: o });
-                      }}
-                    />
-                    {OCCASION_LABELS[o]}
-                  </label>
-                ))}
-              </div>
-            </fieldset>
+            <div className="grid justify-items-end gap-3">
+              <WeatherBadge
+                weather={result.weather}
+                ignored={ignoreWeather}
+                disabled={busy}
+                onIgnoredChange={(ig) => {
+                  setIgnoreWeather(ig);
+                  void generate({ ignore: ig });
+                }}
+              />
+              <fieldset>
+                <legend className="sr-only">Occasion</legend>
+                <div className="flex flex-wrap gap-2">
+                  {OCCASION_BANDS.map((o) => (
+                    <label
+                      key={o}
+                      className={cn(
+                        // Same press surface as the primary button: the chosen occasion is filled, the rest are outlined.
+                        "press inline-flex h-9 cursor-pointer items-center rounded-md border-2 border-foreground px-3 text-sm font-bold whitespace-nowrap has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                        occasion === o ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
+                      )}
+                    >
+                      <input
+                        type="radio"
+                        name="occasion"
+                        value={o}
+                        className="sr-only"
+                        checked={occasion === o}
+                        onChange={() => {
+                          setOccasion(o);
+                          void generate({ occasion: o });
+                        }}
+                      />
+                      {OCCASION_LABELS[o]}
+                    </label>
+                  ))}
+                </div>
+              </fieldset>
+            </div>
           }
         />
 
-        {/* One row of context: today's weather with its on/off switch, and an optional reference. */}
-        <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-border py-2.5 text-sm">
-          <WeatherBadge
-            weather={result.weather}
-            ignored={ignoreWeather}
-            disabled={busy}
-            onIgnoredChange={(ig) => {
-              setIgnoreWeather(ig);
-              void generate({ ignore: ig });
-            }}
-          />
-          {result.inspirations.length > 0 && (
+        {/* Optional reference look, only when there are some. */}
+        {result.inspirations.length > 0 && (
+          <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-y border-border py-2.5 text-sm">
             <div className="flex items-center gap-3">
               <label htmlFor="inspired-by" className="text-muted-foreground">
                 Inspired by
@@ -216,18 +209,25 @@ export function OutfitStudio({
                 ))}
               </select>
             </div>
-          )}
-        </div>
+          </div>
+        )}
 
         {result.itemCount === 0 ? (
           <Empty>
-            Your closet is empty. <Link href="/closet" className="underline underline-offset-4">Add garments</Link> to get outfits.
+            Your closet is empty.{" "}
+            <Link href="/closet" className="underline underline-offset-4">
+              Add garments
+            </Link>{" "}
+            to get outfits.
           </Empty>
         ) : !current ? (
           <div className="grid gap-6">
             <Empty>
               Nothing in the closet is tagged for {OCCASION_LABELS[occasion].toLowerCase()} yet. Set occasions on your garments in the{" "}
-              <Link href="/closet" className="underline underline-offset-4">closet</Link>.
+              <Link href="/closet" className="underline underline-offset-4">
+                closet
+              </Link>
+              .
             </Empty>
             {result.ghosts.length > 0 && (
               <div className="grid max-w-3xl grid-cols-3 gap-3">
@@ -242,8 +242,7 @@ export function OutfitStudio({
             <section aria-label="Current outfit" className="grid content-start gap-4">
               {result.missingSlots.length > 0 && (
                 <p className="text-sm text-oxblood">
-                  No {result.missingSlots.map((s) => SLOT_LABELS[s].toLowerCase()).join(" or ")} tagged for this occasion yet, so these
-                  looks are incomplete.
+                  No {result.missingSlots.map((s) => SLOT_LABELS[s].toLowerCase()).join(" or ")} tagged for this occasion yet, so these looks are incomplete.
                 </p>
               )}
               <OutfitBoard
@@ -255,15 +254,15 @@ export function OutfitStudio({
                 busy={busy}
                 actions={actions}
               />
-              <p className="text-xs text-muted-foreground">
-                Hover a piece to swap it, lock it or take it off. Locked pieces stay put when you shuffle.
-              </p>
+              <p className="text-xs text-muted-foreground">Hover a piece to swap it, lock it or take it off. Locked pieces stay put when you shuffle.</p>
             </section>
 
             <aside className="grid content-start gap-6">
               <div className="grid gap-1">
                 <p className="text-xs text-muted-foreground">
-                  {current.stretch ? "Stretch pick: a combination you haven’t tried" : `Look ${active + 1} of ${result.outfits.filter((o) => !o.stretch).length}`}
+                  {current.stretch
+                    ? "Stretch pick: a combination you haven’t tried"
+                    : `Look ${active + 1} of ${result.outfits.filter((o) => !o.stretch).length}`}
                 </p>
                 <p className="flex items-baseline gap-2">
                   <span className="figure text-6xl text-answer">{Math.round(current.score)}</span>
@@ -288,12 +287,15 @@ export function OutfitStudio({
               </dl>
 
               <ul className="grid gap-1.5">
-                {current.reasons.filter((r) => r.tone === "plus").slice(0, 3).map((r) => (
-                  <li key={r.text} className="flex gap-2 text-sm text-pretty">
-                    <ToneIcon tone={r.tone} />
-                    <span>{r.text}</span>
-                  </li>
-                ))}
+                {current.reasons
+                  .filter((r) => r.tone === "plus")
+                  .slice(0, 3)
+                  .map((r) => (
+                    <li key={r.text} className="flex gap-2 text-sm text-pretty">
+                      <ToneIcon tone={r.tone} />
+                      <span>{r.text}</span>
+                    </li>
+                  ))}
               </ul>
 
               <div className="flex flex-wrap gap-2">
