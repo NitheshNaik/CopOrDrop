@@ -35,7 +35,6 @@ const OPTIONAL_ROWS = new Set<StyleWeightKey>(["taste", "inspiration"]);
 type Locks = Partial<Record<Slot, string | null>>;
 
 export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { initial: GenerateResult; initialOccasion: OccasionBand; initialIgnore: boolean }) {
-  const [inspiredBy, setInspiredBy] = useState<string | null>(initial.inspiredBy);
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [occasion, setOccasion] = useState(initialOccasion);
@@ -52,7 +51,7 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
   const [current, setCurrent] = useState<OutfitView | null>(initial.outfits[0] ?? null);
   const [busy, setBusy] = useState(false);
 
-  async function request(body: { occasion: OccasionBand; ignore_weather: boolean; locks: Locks; inspired_by: string | null }): Promise<GenerateResult | null> {
+  async function request(body: { occasion: OccasionBand; ignore_weather: boolean; locks: Locks }): Promise<GenerateResult | null> {
     setBusy(true);
     try {
       const res = await fetch("/api/outfits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -69,14 +68,13 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
     }
   }
 
-  async function generate(next: { occasion?: OccasionBand; ignore?: boolean; locks?: Locks; inspired?: string | null } = {}) {
+  async function generate(next: { occasion?: OccasionBand; ignore?: boolean; locks?: Locks } = {}) {
     const o = next.occasion ?? occasion;
     const ig = next.ignore ?? ignoreWeather;
     const lk = next.locks ?? locks;
-    const insp = next.inspired !== undefined ? next.inspired : inspiredBy;
-    const params = new URLSearchParams({ occasion: o, ...(ig ? { indoor: "1" } : {}), ...(insp ? { inspired: insp } : {}) });
+    const params = new URLSearchParams({ occasion: o, ...(ig ? { indoor: "1" } : {}) });
     window.history.replaceState(null, "", `/outfits?${params}`);
-    const r = await request({ occasion: o, ignore_weather: ig, locks: lk, inspired_by: insp });
+    const r = await request({ occasion: o, ignore_weather: ig, locks: lk });
     if (!r) return;
     setResult(r);
     choose(0);
@@ -89,7 +87,7 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
    * have changed), then step to the look after the current one, wrapping around.
    */
   async function shuffle() {
-    const r = await request({ occasion, ignore_weather: ignoreWeather, locks, inspired_by: inspiredBy });
+    const r = await request({ occasion, ignore_weather: ignoreWeather, locks });
     if (!r) return;
     const at = current ? r.outfits.findIndex((o) => o.key === current.key) : -1;
     const next = r.outfits.length ? (at + 1) % r.outfits.length : 0;
@@ -101,7 +99,7 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
   /** Score exactly this combination (after a swap, add or remove) without reshuffling the rest. */
   async function rescore(pieces: Partial<Record<Slot, string | null>>) {
     const full: Locks = Object.fromEntries(SLOTS.map((s) => [s, pieces[s] ?? null]));
-    const r = await request({ occasion, ignore_weather: ignoreWeather, locks: full, inspired_by: inspiredBy });
+    const r = await request({ occasion, ignore_weather: ignoreWeather, locks: full });
     if (r?.outfits[0]) setCurrent(r.outfits[0]);
   }
 
@@ -160,15 +158,17 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
           title="Outfits"
           actions={
             <div className="grid justify-items-end gap-3">
-              <WeatherBadge
-                weather={result.weather}
-                ignored={ignoreWeather}
-                disabled={busy}
-                onIgnoredChange={(ig) => {
-                  setIgnoreWeather(ig);
-                  void generate({ ignore: ig });
-                }}
-              />
+              <div className="flex flex-wrap items-center justify-end gap-x-5 gap-y-2 text-sm">
+                <WeatherBadge
+                  weather={result.weather}
+                  ignored={ignoreWeather}
+                  disabled={busy}
+                  onIgnoredChange={(ig) => {
+                    setIgnoreWeather(ig);
+                    void generate({ ignore: ig });
+                  }}
+                />
+              </div>
               <fieldset>
                 <legend className="sr-only">Occasion</legend>
                 <div className="flex flex-wrap gap-2">
@@ -200,38 +200,6 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
             </div>
           }
         />
-
-        {/* Optional reference look, only when there are some. */}
-        {result.inspirations.length > 0 && (
-          <div className="flex flex-wrap items-center justify-end gap-x-6 gap-y-3 border-y border-border py-2.5 text-sm">
-            <div className="flex items-center gap-3">
-              <label htmlFor="inspired-by" className="text-muted-foreground">
-                Inspired by
-              </label>
-              <select
-                id="inspired-by"
-                name="inspired_by"
-                value={inspiredBy ?? ""}
-                disabled={busy}
-                title={inspiredBy ? "A gentle nudge: weather, fit and occasion still come first." : undefined}
-                onChange={(e) => {
-                  const v = e.target.value || null;
-                  setInspiredBy(v);
-                  void generate({ inspired: v });
-                }}
-                className="h-9 max-w-64 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
-              >
-                <option value="">No reference</option>
-                {result.inspirations.map((r) => (
-                  <option key={r.id} value={r.id}>
-                    {r.label}
-                    {r.weight === 1.5 ? " (favourite)" : r.weight === 0 ? " (muted)" : ""}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-        )}
 
         {result.itemCount === 0 ? (
           <Empty>

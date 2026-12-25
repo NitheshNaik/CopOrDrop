@@ -14,7 +14,6 @@ const bodySchema = z
     occasion: z.enum(OCCASION_BANDS),
     ignore_weather: z.boolean().default(false),
     locks: z.partialRecord(z.enum(SLOTS), z.string().regex(UUID).nullable()).default({}),
-    inspired_by: z.string().regex(UUID).nullable().default(null),
   })
   .strict();
 
@@ -23,7 +22,7 @@ export async function POST(req: Request) {
   if (blocked) return blocked;
   const parsed = bodySchema.safeParse(await req.json().catch(() => null));
   if (!parsed.success) return NextResponse.json({ error: "Invalid request" }, { status: 400, headers: noStore });
-  const { occasion, ignore_weather, locks, inspired_by } = parsed.data;
-  const result = await generateOutfits({ occasion, ignoreWeather: ignore_weather, locks, inspiredBy: inspired_by });
+  const { occasion, ignore_weather, locks } = parsed.data;
+  const result = await generateOutfits({ occasion, ignoreWeather: ignore_weather, locks });
   return NextResponse.json(result, { headers: noStore });
 }

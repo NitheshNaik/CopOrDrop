@@ -25,8 +25,6 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
 
   const pending = ACTIVE.includes(r.ai.reference_tag?.status ?? "") || ACTIVE.includes(r.ai.cutout?.status ?? "");
   const failed = r.ai.reference_tag?.status === "failed" && !r.pieces.length;
-  const best = r.matches[0];
-  const outfitsHref = `/outfits?${new URLSearchParams({ occasion: r.occasionTag ?? "casual_hangout", inspired: r.id })}`;
 
   return (
     <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8">
@@ -73,11 +71,6 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
                 <h2 id="match-heading" className="font-heading text-2xl">
                   Closest in your closet
                 </h2>
-                {best && (
-                  <Link href={outfitsHref} className="text-sm underline underline-offset-4">
-                    Use as inspiration in Outfits
-                  </Link>
-                )}
               </div>
               {r.matches.length === 0 ? (
                 <p className="text-sm text-muted-foreground">
