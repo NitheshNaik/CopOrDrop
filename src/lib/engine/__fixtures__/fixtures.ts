@@ -1,5 +1,6 @@
 import type { ForecastSnapshot } from "@/lib/weather/types";
 import { toEngineItem, type BodyMeasurements, type EngineItem, type ItemRowLike } from "../types";
+import candidateRows from "./candidates.json";
 import closets from "./gap-closets.json";
 import data from "./wardrobe-25.json";
 
@@ -68,3 +69,10 @@ export function signatureOf(names: string[], occasion: import("@/lib/wardrobe/ta
     }),
   };
 }
+
+/** Garments being considered for purchase (never part of a closet). */
+export const CANDIDATES = Object.fromEntries(
+  Object.entries(candidateRows)
+    .filter(([k]) => !k.startsWith("_"))
+    .map(([k, v]) => [k, toEngineItem(v as unknown as ItemRowLike)]),
+) as Record<"navyChinos" | "brownKolhapuris" | "tightTee" | "oliveOvershirt" | "limeShorts", EngineItem>;

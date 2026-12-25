@@ -35,3 +35,13 @@ export const SLOT_LABELS: Record<Slot, string> = {
 export const STYLE_WEIGHT_KEYS = ["color", "weather", "fit", "proof", "freshness", "taste", "inspiration"] as const;
 export type StyleWeightKey = (typeof STYLE_WEIGHT_KEYS)[number];
 export const STYLE_WEIGHT_SOURCES = ["default", "user", "council"] as const;
+
+export const STYLE_WEIGHT_LABELS: Record<StyleWeightKey, string> = {
+  color: "Colour",
+  weather: "Weather",
+  fit: "Fit",
+  proof: "Wear history",
+  freshness: "Rotation",
+  taste: "Your taste",
+  inspiration: "Reference",
+};

@@ -44,14 +44,14 @@ function round2(n: number) {
   return Math.round(n * 100) / 100;
 }
 
-function valueOf(o: { newLooks: number; finishes: number; rescued: string[]; closes: string[]; improvedLooks: number; fitGain: number | null }, ctx: GapContext) {
+export function optionValue(o: { newLooks: number; finishes: number; rescued: string[]; closes: string[]; improvedLooks: number; fitGain: number | null }, ctx: GapContext) {
   const gapValue = o.closes.reduce((v, k) => v + (ctx.gaps.find((g) => g.key === k)?.functional ? VALUE.functionalGap : VALUE.niceGap), 0);
   const fit = o.fitGain ? VALUE.fitLook * o.improvedLooks * o.fitGain + o.fitGain : 0;
   return round2(VALUE.look * o.newLooks + VALUE.finish * o.finishes + VALUE.rescue * o.rescued.length + gapValue + fit);
 }
 
 function finish(o: Omit<InvestOption, "value" | "valuePer1000" | "functional">, ctx: GapContext): InvestOption {
-  const value = valueOf(o, ctx);
+  const value = optionValue(o, ctx);
   return {
     ...o,
     value,

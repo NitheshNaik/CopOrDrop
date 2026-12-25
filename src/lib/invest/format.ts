@@ -1,5 +1,8 @@
 const inr = new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 0 });
 
+/** "₹2,499" */
+export const formatInr = (n: number) => inr.format(n);
+
 /** "₹1,500–3,000" */
 export function formatInrRange([min, max]: [number, number]): string {
   if (min === max) return inr.format(min);

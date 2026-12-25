@@ -1,0 +1,197 @@
+{
+  "_note": "Candidates for the pre-purchase check (src/lib/engine/candidate.test.ts). Body: wardrobe-25.json.",
+  "navyChinos": {
+    "id": "30000000-0000-4000-8000-000000000001",
+    "name": "Navy chinos",
+    "category": "pants",
+    "subCategory": null,
+    "occasionBands": [
+      "daily_errand",
+      "work_smart",
+      "casual_hangout"
+    ],
+    "visualWeight": "plain",
+    "craftOrigin": null,
+    "colorsLab": [
+      {
+        "role": "dominant",
+        "hex": "#1f2b45",
+        "lab": {
+          "l": 17.7,
+          "a": 3.6,
+          "b": -17.9
+        },
+        "share": 1
+      }
+    ],
+    "garmentSpecs": {
+      "measurements_cm": {
+        "waist_flat": 43,
+        "seat_flat": 53,
+        "inseam": 79
+      },
+      "fabric": {
+        "primary": "cotton",
+        "weight_tier": "mid",
+        "stretch": "none",
+        "drape": "medium"
+      }
+    },
+    "wearCount": 0,
+    "lastWornAt": null,
+    "wearTestStatus": "trial_30d",
+    "tailoringNote": null
+  },
+  "brownKolhapuris": {
+    "id": "30000000-0000-4000-8000-000000000002",
+    "name": "Brown kolhapuris",
+    "category": "shoes",
+    "subCategory": "sandals_juttis_kolhapuris",
+    "occasionBands": [
+      "festive_day",
+      "daily_errand",
+      "work_smart",
+      "casual_hangout"
+    ],
+    "visualWeight": "plain",
+    "craftOrigin": null,
+    "colorsLab": [
+      {
+        "role": "dominant",
+        "hex": "#7a4f2e",
+        "lab": {
+          "l": 37.7,
+          "a": 14.5,
+          "b": 26.7
+        },
+        "share": 1
+      }
+    ],
+    "garmentSpecs": {
+      "measurements_cm": {},
+      "fabric": null
+    },
+    "wearCount": 0,
+    "lastWornAt": null,
+    "wearTestStatus": "trial_30d",
+    "tailoringNote": null
+  },
+  "tightTee": {
+    "id": "30000000-0000-4000-8000-000000000003",
+    "name": "Slim white tee",
+    "category": "tshirt",
+    "subCategory": null,
+    "occasionBands": [
+      "daily_errand",
+      "casual_hangout"
+    ],
+    "visualWeight": "plain",
+    "craftOrigin": null,
+    "colorsLab": [
+      {
+        "role": "dominant",
+        "hex": "#f5f5f2",
+        "lab": {
+          "l": 96.5,
+          "a": -0.5,
+          "b": 1.4
+        },
+        "share": 1
+      }
+    ],
+    "garmentSpecs": {
+      "measurements_cm": {
+        "chest_flat": 45,
+        "shoulder": 42
+      },
+      "fabric": {
+        "primary": "cotton",
+        "weight_tier": "mid",
+        "stretch": "none",
+        "drape": "structured"
+      }
+    },
+    "wearCount": 0,
+    "lastWornAt": null,
+    "wearTestStatus": "trial_30d",
+    "tailoringNote": null
+  },
+  "oliveOvershirt": {
+    "id": "30000000-0000-4000-8000-000000000004",
+    "name": "Olive overshirt",
+    "category": "outerwear",
+    "subCategory": null,
+    "occasionBands": [
+      "daily_errand",
+      "work_smart",
+      "casual_hangout"
+    ],
+    "visualWeight": "plain",
+    "craftOrigin": null,
+    "colorsLab": [
+      {
+        "role": "dominant",
+        "hex": "#5b6236",
+        "lab": {
+          "l": 40,
+          "a": -10.4,
+          "b": 24.1
+        },
+        "share": 1
+      }
+    ],
+    "garmentSpecs": {
+      "measurements_cm": {
+        "chest_flat": 62,
+        "shoulder": 48,
+        "sleeve": 64
+      },
+      "fabric": {
+        "primary": "cotton",
+        "weight_tier": "mid",
+        "stretch": "none",
+        "drape": "medium"
+      }
+    },
+    "wearCount": 0,
+    "lastWornAt": null,
+    "wearTestStatus": "trial_30d",
+    "tailoringNote": null
+  },
+  "limeShorts": {
+    "id": "30000000-0000-4000-8000-000000000005",
+    "name": "Lime shorts",
+    "category": "shorts",
+    "subCategory": null,
+    "occasionBands": [
+      "casual_hangout"
+    ],
+    "visualWeight": "plain",
+    "craftOrigin": null,
+    "colorsLab": [
+      {
+        "role": "dominant",
+        "hex": "#a4e000",
+        "lab": {
+          "l": 82.5,
+          "a": -43.8,
+          "b": 80.8
+        },
+        "share": 1
+      }
+    ],
+    "garmentSpecs": {
+      "measurements_cm": {},
+      "fabric": {
+        "primary": "cotton",
+        "weight_tier": "mid",
+        "stretch": "none",
+        "drape": "medium"
+      }
+    },
+    "wearCount": 0,
+    "lastWornAt": null,
+    "wearTestStatus": "trial_30d",
+    "tailoringNote": null
+  }
+}

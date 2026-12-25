@@ -338,7 +338,8 @@ export function similarOwned(items: EngineItem[], candidate: EngineItem): Engine
   if (!lab) return null;
   for (const i of items) {
     if (i.wearTestStatus === "archived" || i.category !== candidate.category) continue;
-    if (candidate.subCategory && i.subCategory !== candidate.subCategory) continue;
+    // Unknown type on either side isn't evidence of a difference.
+    if (candidate.subCategory && i.subCategory && i.subCategory !== candidate.subCategory) continue;
     if (candidate.category === "shoes" && formality(i) !== formality(candidate)) continue;
     if (isDenim(i) !== isDenim(candidate)) continue;
     const other = dominant(i);

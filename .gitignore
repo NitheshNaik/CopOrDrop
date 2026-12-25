@@ -30,3 +30,7 @@ __pycache__/
 .DS_Store
 Thumbs.db
 *.log
+
+# Personal design prompts (not part of the app)
+stitch-prompt.md
+stitch-design/

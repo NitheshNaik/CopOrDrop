@@ -1,0 +1,11 @@
+{
+  "_note": "Pasted council replies for parse/merge tests. Text is invented for testing.",
+  "jsonFenced": "Overall this is a lovely piece. The linen weave will drape well in humid weather.\n\n```json\n{\"verdict\": \"buy\", \"confidence\": 80, \"pros\": [\"Breathable linen for humid summers\", \"Navy anchors both kurtas and shirts\"], \"risks\": [\"Linen creases quickly\"], \"swap_suggestion\": null, \"notes\": {\"drape\": \"Relaxed, falls straight\", \"fabric\": \"Mid-weight linen\", \"cultural_fit\": \"Works for festive day with a Nehru jacket\"}}\n```",
+  "jsonBare": "Short answer: I'd skip it. {\"verdict\": \"Skip\", \"confidence\": \"65\", \"pros\": [\"Good colour\"], \"risks\": [\"Linen wrinkles a lot\", \"Too similar to the chinos you own\"], \"swap_suggestion\": \"Look for olive instead\",}",
+  "jsonAliases": "```json\n{\"verdict\": \"tailor\", \"confidence\": 120, \"pros\": \"not a list\", \"risks\": [\"Creasing linen\", 42]}\n```",
+  "keywordsVerdictLine": "**Verdict: Pass**\n\nIt clashes with your maroon kurta and you already own something similar.",
+  "keywordsPhrases": "Honestly, go for it. It's worth buying because it fills the gap in your work wardrobe. Buy it before the sale ends.",
+  "keywordsTie": "You could buy it, or skip it. Hard to say.",
+  "nothing": "Nice photo! Where did you find it?",
+  "brokenJson": "```json\n{\"verdict\": \"buy\", \"pros\": [\"x\"\n```\nSo yes, buy it."
+}

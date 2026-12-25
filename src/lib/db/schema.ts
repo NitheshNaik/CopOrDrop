@@ -29,6 +29,8 @@ import { FIT_FEEDBACK, SLOTS, STYLE_WEIGHT_SOURCES, WEAR_OUTCOMES } from "../wea
 import { DISMISS_REASONS } from "../invest/vocab";
 import type { ForecastSnapshot } from "../weather/types";
 import type { StyleSignature } from "../engine/signature";
+import type { CandidateEvaluation } from "../engine/candidate";
+import { COUNCIL_PROVIDERS, COUNCIL_VERDICTS } from "../council/vocab";
 
 export const categoryEnum = pgEnum("garment_category", CATEGORIES);
 export const occasionBandEnum = pgEnum("occasion_band", OCCASION_BANDS);
@@ -94,6 +96,8 @@ export const aiJobs = pgTable(
     itemId: uuid("item_id").references(() => wardrobeItems.id, { onDelete: "cascade" }),
     /** Set for reference-board jobs (cut-out + signature) instead of itemId. */
     referenceId: uuid("reference_id").references(() => styleReferences.id, { onDelete: "cascade" }),
+    /** Set for pre-purchase checks: the garment isn't in the closet yet. */
+    candidateId: uuid("candidate_id").references(() => candidateChecks.id, { onDelete: "cascade" }),
     imageSha256: text("image_sha256"),
     /** Model identifier; part of the memoization key. */
     model: text("model").notNull(),
@@ -111,6 +115,7 @@ export const aiJobs = pgTable(
     index("ai_jobs_queue_idx").on(t.status, t.createdAt),
     index("ai_jobs_item_idx").on(t.itemId, t.kind, t.createdAt),
     index("ai_jobs_reference_idx").on(t.referenceId, t.kind, t.createdAt),
+    index("ai_jobs_candidate_idx").on(t.candidateId, t.kind, t.createdAt),
     index("ai_jobs_memo_idx").on(t.kind, t.imageSha256, t.model, t.status),
   ],
 );
@@ -269,3 +274,107 @@ export const tasteSwipes = pgTable(
 );
 
 export type TasteSwipe = typeof tasteSwipes.$inferSelect;
+
+/* ----------------------- Slice 6: pre-purchase check ----------------------- */
+
+export const CANDIDATE_STATUSES = ["evaluating", "promoted", "passed"] as const;
+export type CandidateStatus = (typeof CANDIDATE_STATUSES)[number];
+export const candidateStatusEnum = pgEnum("candidate_status", CANDIDATE_STATUSES);
+export const councilProviderEnum = pgEnum("council_provider", COUNCIL_PROVIDERS);
+export const councilVerdictEnum = pgEnum("council_verdict", COUNCIL_VERDICTS);
+
+export interface CouncilChoice {
+  /** "consensus" follows the merged verdict; "pick" follows one reply. */
+  mode: "consensus" | "best_of" | "pick";
+  reviewId: string | null;
+  verdict: (typeof COUNCIL_VERDICTS)[number] | null;
+  chosenAt: string;
+}
+
+/**
+ * A garment being considered for purchase. Mirrors the wardrobe item fields so the same
+ * tagging rules apply, but it lives apart: evaluating it never touches wardrobe_items or wear_logs.
+ */
+export const candidateChecks = pgTable(
+  "candidate_checks",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    name: text("name").notNull(),
+    category: categoryEnum("category").notNull(),
+    subCategory: text("sub_category"),
+    occasionBands: occasionBandEnum("occasion_bands").array().notNull().default(sql`'{}'`),
+    visualWeight: visualWeightEnum("visual_weight"),
+    craftOrigin: text("craft_origin"),
+    colorsLab: jsonb("colors_lab").$type<PaletteColor[]>().notNull().default([]),
+    /** Re-encoded without EXIF: candidates/<sha>.jpg. */
+    imagePath: text("image_path").notNull(),
+    cutoutPath: text("cutout_path"),
+    imageSha256: text("image_sha256").notNull(),
+    garmentSpecs: jsonb("garment_specs").$type<GarmentSpecs>().notNull(),
+    userConfirmedFields: text("user_confirmed_fields").array().notNull().default(sql`'{}'`),
+    aiSuggestions: jsonb("ai_suggestions").$type<AiSuggestions>(),
+    priceInr: integer("price_inr"),
+    status: candidateStatusEnum("status").notNull().default("evaluating"),
+    /** Evaluation as it stood when the decision was made. */
+    result: jsonb("result").$type<CandidateEvaluation>(),
+    councilChoice: jsonb("council_choice").$type<CouncilChoice>(),
+    promotedItemId: uuid("promoted_item_id").references(() => wardrobeItems.id, { onDelete: "set null" }),
+    decidedAt: timestamp("decided_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    // One open check per photo; a passed photo can be checked again later.
+    uniqueIndex("candidate_checks_open_sha_idx").on(t.imageSha256).where(sql`${t.status} = 'evaluating'`),
+    index("candidate_checks_created_idx").on(t.createdAt),
+    check("candidate_checks_price", sql`${t.priceInr} is null or ${t.priceInr} between 0 and 10000000`),
+  ],
+);
+
+export type CandidateCheck = typeof candidateChecks.$inferSelect;
+
+/** One pasted reply per provider per check; pasting again replaces it. */
+export const councilReviews = pgTable(
+  "council_reviews",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    candidateCheckId: uuid("candidate_check_id")
+      .notNull()
+      .references(() => candidateChecks.id, { onDelete: "cascade" }),
+    provider: councilProviderEnum("provider").notNull(),
+    rawText: text("raw_text").notNull(),
+    /** json | keywords | none: how the verdict was read; "user" once confirmed by hand. */
+    parseMethod: text("parse_method").notNull(),
+    verdict: councilVerdictEnum("verdict"),
+    verdictConfirmed: boolean("verdict_confirmed").notNull().default(false),
+    confidence: integer("confidence"),
+    pros: text("pros").array().notNull().default(sql`'{}'`),
+    risks: text("risks").array().notNull().default(sql`'{}'`),
+    swapSuggestion: text("swap_suggestion"),
+    notes: jsonb("notes").$type<{ drape?: string | null; fabric?: string | null; cultural_fit?: string | null }>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("council_reviews_check_provider_idx").on(t.candidateCheckId, t.provider)],
+);
+
+export type CouncilReview = typeof councilReviews.$inferSelect;
+
+/**
+ * Council insights promoted into scoring after review. Records the value before and after so
+ * each promotion can be undone; never applied without the user confirming.
+ */
+export const councilRules = pgTable("council_rules", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  candidateCheckId: uuid("candidate_check_id").references(() => candidateChecks.id, { onDelete: "set null" }),
+  insight: text("insight").notNull(),
+  weightKey: text("weight_key").notNull(),
+  before: real("before").notNull(),
+  after: real("after").notNull(),
+  /** The style_weights row as it was (null = no override, the default applied). */
+  previousSource: styleWeightSourceEnum("previous_source"),
+  previousNote: text("previous_note"),
+  appliedAt: timestamp("applied_at", { withTimezone: true }).notNull().defaultNow(),
+  revertedAt: timestamp("reverted_at", { withTimezone: true }),
+});
+
+export type CouncilRule = typeof councilRules.$inferSelect;
