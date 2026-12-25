@@ -19,6 +19,9 @@ import { loggedWears } from "@/lib/wear/store";
 import type { Slot, StyleWeightKey } from "@/lib/wear/vocab";
 import { dominantHex } from "@/lib/ui/swatch";
 
+/** How many ranked looks the Outfits page gets (paged six at a time). */
+export const OUTFIT_LIMIT = 24;
+
 export interface PieceView {
   id: string;
   name: string;
@@ -115,6 +118,8 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
   const body = toBodyMeasurements(profile);
 
   const result = solve({
+    // Enough varied looks for a few pages of "Other looks" (the page shows six at a time).
+    limit: OUTFIT_LIMIT,
     items,
     occasion: req.occasion,
     weather: summary,

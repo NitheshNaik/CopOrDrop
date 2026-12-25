@@ -1,6 +1,6 @@
 "use client";
 
-import { RefreshCw, Shuffle } from "lucide-react";
+import { ChevronLeft, ChevronRight, RefreshCw, Shuffle } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -19,6 +19,7 @@ import { WeatherBadge } from "./weather-badge";
 import { ToneIcon, WhyDrawer } from "./why-drawer";
 
 const OPTIONAL: Slot[] = ["layer", "drape", "socks", "hat"];
+const LOOKS_PER_PAGE = 6;
 const BREAKDOWN: { key: StyleWeightKey; label: string }[] = [
   { key: "proof", label: "Wear history" },
   { key: "color", label: "Colour" },
@@ -42,6 +43,12 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
   const [locks, setLocks] = useState<Locks>({});
   const [result, setResult] = useState(initial);
   const [active, setActive] = useState(0);
+  // "Other looks" shows LOOKS_PER_PAGE at a time; the page follows the chosen look.
+  const [page, setPage] = useState(0);
+  const choose = (i: number) => {
+    setActive(i);
+    setPage(Math.floor(i / LOOKS_PER_PAGE));
+  };
   const [current, setCurrent] = useState<OutfitView | null>(initial.outfits[0] ?? null);
   const [busy, setBusy] = useState(false);
 
@@ -72,8 +79,23 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
     const r = await request({ occasion: o, ignore_weather: ig, locks: lk, inspired_by: insp });
     if (!r) return;
     setResult(r);
-    setActive(0);
+    choose(0);
     setCurrent(r.outfits[0] ?? null);
+  }
+
+  /**
+   * Shuffle: the engine is deterministic (same closet, occasion and weather give the same ranked
+   * looks), so re-asking alone would land on the same first look. Rebuild the list (locks may
+   * have changed), then step to the look after the current one, wrapping around.
+   */
+  async function shuffle() {
+    const r = await request({ occasion, ignore_weather: ignoreWeather, locks, inspired_by: inspiredBy });
+    if (!r) return;
+    const at = current ? r.outfits.findIndex((o) => o.key === current.key) : -1;
+    const next = r.outfits.length ? (at + 1) % r.outfits.length : 0;
+    setResult(r);
+    choose(next);
+    setCurrent(r.outfits[next] ?? null);
   }
 
   /** Score exactly this combination (after a swap, add or remove) without reshuffling the rest. */
@@ -129,6 +151,7 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
     : [];
 
   const lockedCount = Object.keys(locks).length;
+  const pageCount = Math.ceil(result.outfits.length / LOOKS_PER_PAGE);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -305,7 +328,7 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
                   onLogged={() => startTransition(() => router.refresh())}
                 />
                 <WhyDrawer outfit={current} />
-                <Button variant="ghost" onClick={() => void generate()} disabled={busy}>
+                <Button variant="ghost" onClick={() => void shuffle()} disabled={busy}>
                   {busy ? <RefreshCw aria-hidden className="animate-spin" /> : <Shuffle aria-hidden />}
                   {lockedCount ? `Shuffle around ${lockedCount} locked` : "Shuffle"}
                 </Button>
@@ -327,30 +350,57 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
                 </h2>
                 {/* Wraps into rows; the small inset keeps the cards' outline and offset shadow visible. */}
                 <ul className="grid grid-cols-3 gap-4 pr-1 pb-1">
-                  {result.outfits.map((o, i) => (
-                    <li key={o.key}>
-                      <button
-                        type="button"
-                        aria-pressed={i === active}
-                        onClick={() => {
-                          setActive(i);
-                          setCurrent(o);
-                        }}
-                        className={cn(
-                          // Same press surface as the buttons: outlined like "Why this works", filled like "Door log" when chosen.
-                          "press grid w-full grid-cols-[minmax(0,1fr)] gap-1.5 rounded-md border-2 border-foreground p-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                          i === active ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
-                        )}
-                      >
-                        <LookThumb outfit={o} />
-                        <span className="flex items-baseline justify-between gap-2 px-1 text-xs">
-                          <span className="truncate">{o.stretch ? "Stretch: untried" : (o.pieces.top?.name ?? "Look")}</span>
-                          <span className={cn("tabular-nums", i === active ? "opacity-80" : "text-muted-foreground")}>{Math.round(o.score)}</span>
-                        </span>
-                      </button>
-                    </li>
-                  ))}
+                  {result.outfits
+                    .map((o, i) => (
+                      <li key={o.key}>
+                        <button
+                          type="button"
+                          aria-pressed={i === active}
+                          onClick={() => {
+                            choose(i);
+                            setCurrent(o);
+                          }}
+                          className={cn(
+                            // Same press surface as the buttons: outlined like "Why this works", filled like "Door log" when chosen.
+                            "press grid w-full grid-cols-[minmax(0,1fr)] gap-1.5 rounded-md border-2 border-foreground p-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                            i === active ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
+                          )}
+                        >
+                          <LookThumb outfit={o} />
+                          <span className="flex items-baseline justify-between gap-2 px-1 text-xs">
+                            <span className="truncate">{o.stretch ? "Stretch: untried" : (o.pieces.top?.name ?? "Look")}</span>
+                            <span className={cn("tabular-nums", i === active ? "opacity-80" : "text-muted-foreground")}>{Math.round(o.score)}</span>
+                          </span>
+                        </button>
+                      </li>
+                    ))
+                    .slice(page * LOOKS_PER_PAGE, (page + 1) * LOOKS_PER_PAGE)}
                 </ul>
+                {pageCount > 1 && (
+                  <nav aria-label="Other looks pages" className="flex items-center justify-between gap-3 pt-1">
+                    <Button variant="outline" size="sm" disabled={page === 0} onClick={() => setPage((p) => p - 1)}>
+                      <ChevronLeft aria-hidden /> Prev
+                    </Button>
+                    <div className="flex gap-1.5">
+                      {Array.from({ length: pageCount }, (_, p) => (
+                        <Button
+                          key={p}
+                          size="icon-sm"
+                          variant={p === page ? "default" : "outline"}
+                          aria-label={`Page ${p + 1}`}
+                          aria-current={p === page ? "page" : undefined}
+                          onClick={() => setPage(p)}
+                          className="tabular-nums"
+                        >
+                          {p + 1}
+                        </Button>
+                      ))}
+                    </div>
+                    <Button variant="outline" size="sm" disabled={page >= pageCount - 1} onClick={() => setPage((p) => p + 1)}>
+                      Next <ChevronRight aria-hidden />
+                    </Button>
+                  </nav>
+                )}
               </section>
             )}
           </div>

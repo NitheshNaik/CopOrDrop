@@ -35,12 +35,12 @@ export function WhyDrawer({ outfit }: { outfit: OutfitView }) {
           Why this works
         </Button>
       </DialogTrigger>
-      <DialogContent className="top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 overflow-y-auto overscroll-contain rounded-none border-y-0 border-r-0 sm:max-w-md">
+      <DialogContent className="top-0 right-0 left-auto h-dvh max-h-dvh w-full content-start max-w-md translate-x-0 translate-y-0 overflow-y-auto overscroll-contain rounded-none border-y-0 border-r-0 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-heading text-3xl">Why this works</DialogTitle>
           <DialogDescription>Every point below is calculated from your closet, wear history and the forecast.</DialogDescription>
         </DialogHeader>
-        <div className="grid gap-6">
+        <div className="grid content-start gap-6">
           {GROUPS.map(({ kind, label }) => {
             const rs = outfit.reasons.filter((r) => r.kind === kind);
             if (!rs.length) return null;
