@@ -1,0 +1,382 @@
+{
+  "kurtaOnly": [
+    {
+      "id": "10000000-0000-4000-8000-000000000001",
+      "name": "White cotton kurta",
+      "category": "kurta",
+      "subCategory": null,
+      "occasionBands": [
+        "festive_day",
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f4f2ea",
+          "lab": {
+            "l": 95.4,
+            "a": -0.7,
+            "b": 4.1
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "cotton",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000002",
+      "name": "Indigo block-print kurta",
+      "category": "kurta",
+      "subCategory": null,
+      "occasionBands": [
+        "festive_day",
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "block_print",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#34427a",
+          "lab": {
+            "l": 29.5,
+            "a": 12.3,
+            "b": -33.7
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "cotton",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000003",
+      "name": "Maroon kurta",
+      "category": "kurta",
+      "subCategory": null,
+      "occasionBands": [
+        "festive_day",
+        "wedding_evening"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#6a1f2b",
+          "lab": {
+            "l": 24.4,
+            "a": 34.2,
+            "b": 11
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "silk",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "10000000-0000-4000-8000-000000000004",
+      "name": "White pyjama",
+      "category": "ethnic_bottom",
+      "subCategory": "pyjama",
+      "occasionBands": [
+        "festive_day",
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f4f2ea",
+          "lab": {
+            "l": 95.4,
+            "a": -0.7,
+            "b": 4.1
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "cotton",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    }
+  ],
+  "westernMinimal": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "name": "White tee",
+      "category": "tshirt",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f5f5f2",
+          "lab": {
+            "l": 96.5,
+            "a": -0.5,
+            "b": 1.4
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 48
+        },
+        "fabric": {
+          "primary": "cotton",
+          "weight_tier": "mid",
+          "stretch": "moderate",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "name": "Black tee",
+      "category": "tshirt",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#1d1d1f",
+          "lab": {
+            "l": 10.8,
+            "a": 0.5,
+            "b": -1.4
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "cotton",
+          "weight_tier": "mid",
+          "stretch": "moderate",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000003",
+      "name": "Hot pink shirt",
+      "category": "shirt",
+      "subCategory": null,
+      "occasionBands": [
+        "work_smart"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#e0218a",
+          "lab": {
+            "l": 50.4,
+            "a": 75,
+            "b": -9.2
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "cotton",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000004",
+      "name": "Indigo jeans",
+      "category": "pants",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#2b3a5c",
+          "lab": {
+            "l": 24.7,
+            "a": 4.7,
+            "b": -22.2
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "inseam": 86
+        },
+        "fabric": {
+          "primary": "denim",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000005",
+      "name": "Bright green chinos",
+      "category": "pants",
+      "subCategory": null,
+      "occasionBands": [
+        "work_smart"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#2fbf3a",
+          "lab": {
+            "l": 68.1,
+            "a": -62.5,
+            "b": 54
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "cotton",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000006",
+      "name": "White canvas sneakers",
+      "category": "shoes",
+      "subCategory": "sneakers",
+      "occasionBands": [
+        "work_smart",
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f2f2ee",
+          "lab": {
+            "l": 95.4,
+            "a": -0.7,
+            "b": 1.9
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "fabric": {
+          "primary": "canvas",
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": null
+        }
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null
+    }
+  ]
+}

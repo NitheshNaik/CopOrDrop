@@ -15,7 +15,7 @@ import { cn } from "@/lib/utils";
 import { OCCASION_BANDS, OCCASION_LABELS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { SLOT_LABELS, SLOTS, type Slot, type StyleWeightKey } from "@/lib/wear/vocab";
 import { DoorLogDialog } from "./door-log-dialog";
-import { OutfitBoard } from "./outfit-board";
+import { GhostCard, OutfitBoard } from "./outfit-board";
 import { WeatherBadge } from "./weather-badge";
 import { ToneIcon, WhyDrawer } from "./why-drawer";
 
@@ -190,10 +190,19 @@ export function OutfitStudio({
             Your closet is empty. <Link href="/closet" className="underline underline-offset-4">Add garments</Link> to get outfits.
           </Empty>
         ) : !current ? (
-          <Empty>
-            Nothing in the closet is tagged for {OCCASION_LABELS[occasion].toLowerCase()} yet. Set occasions on your garments in the{" "}
-            <Link href="/closet" className="underline underline-offset-4">closet</Link>.
-          </Empty>
+          <div className="grid gap-6">
+            <Empty>
+              Nothing in the closet is tagged for {OCCASION_LABELS[occasion].toLowerCase()} yet. Set occasions on your garments in the{" "}
+              <Link href="/closet" className="underline underline-offset-4">closet</Link>.
+            </Empty>
+            {result.ghosts.length > 0 && (
+              <div className="grid max-w-3xl grid-cols-3 gap-3">
+                {result.ghosts.map((g) => (
+                  <GhostCard key={g.slot} ghost={g} className="min-h-44 [grid-area:auto]" />
+                ))}
+              </div>
+            )}
+          </div>
         ) : (
           <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
             <section aria-label="Current outfit" className="grid content-start gap-4">
@@ -203,7 +212,15 @@ export function OutfitStudio({
                   looks are incomplete.
                 </p>
               )}
-              <OutfitBoard outfit={current} locks={locks} candidates={result.candidates} addable={addable} busy={busy} actions={actions} />
+              <OutfitBoard
+                outfit={current}
+                locks={locks}
+                candidates={result.candidates}
+                addable={addable}
+                ghosts={result.ghosts}
+                busy={busy}
+                actions={actions}
+              />
               <p className="text-xs text-muted-foreground">
                 Hover a piece to swap it, lock it or take it off. Locked pieces stay put when you shuffle.
               </p>

@@ -26,6 +26,7 @@ import type { AiSuggestions } from "../ai/suggestions";
 import type { PaletteColor } from "../ai/colors";
 import { CONTRAST_LEVELS, FACIAL_HAIR, FIT_PREFERENCES, UNDERTONES } from "../profile/vocab";
 import { FIT_FEEDBACK, SLOTS, STYLE_WEIGHT_SOURCES, WEAR_OUTCOMES } from "../wear/vocab";
+import { DISMISS_REASONS } from "../invest/vocab";
 import type { ForecastSnapshot } from "../weather/types";
 
 export const categoryEnum = pgEnum("garment_category", CATEGORIES);
@@ -122,6 +123,7 @@ export const wearOutcomeEnum = pgEnum("wear_outcome", WEAR_OUTCOMES);
 export const fitFeedbackEnum = pgEnum("fit_feedback", FIT_FEEDBACK);
 export const outfitSlotEnum = pgEnum("outfit_slot", SLOTS);
 export const styleWeightSourceEnum = pgEnum("style_weight_source", STYLE_WEIGHT_SOURCES);
+export const dismissReasonEnum = pgEnum("dismiss_reason", DISMISS_REASONS);
 
 /** Single-user app: exactly one row, id = 1. All lengths in cm. */
 export const bodyProfiles = pgTable("body_profiles", {
@@ -201,3 +203,15 @@ export const weatherSnapshots = pgTable("weather_snapshots", {
   fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
   forecast: jsonb("forecast").$type<ForecastSnapshot>().notNull(),
 });
+
+/**
+ * Invest Next suggestions the user has hidden: a staple ("staple:white_sneakers") or an
+ * alteration ("dye:<itemId>", "tailor:<itemId>"). Never touches wardrobe items.
+ */
+export const gapDismissals = pgTable("gap_dismissals", {
+  key: text("key").primaryKey(),
+  reason: dismissReasonEnum("reason").notNull(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+export type GapDismissal = typeof gapDismissals.$inferSelect;

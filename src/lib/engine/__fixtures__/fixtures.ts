@@ -1,5 +1,6 @@
 import type { ForecastSnapshot } from "@/lib/weather/types";
 import { toEngineItem, type BodyMeasurements, type EngineItem, type ItemRowLike } from "../types";
+import closets from "./gap-closets.json";
 import data from "./wardrobe-25.json";
 
 export const BODY = data.body as BodyMeasurements;
@@ -34,3 +35,15 @@ export const WEATHER = {
   coolEvening: forecast({ day: 24, evening: 15, humidity: 50, rain: 5 }),
   cold: forecast({ day: 8, evening: 5, humidity: 60, rain: 10 }),
 };
+
+/** Small closets built to exercise gap analysis: no shoes at all, and clashing colours. */
+export const CLOSETS = {
+  kurtaOnly: (closets.kurtaOnly as unknown as ItemRowLike[]).map(toEngineItem),
+  westernMinimal: (closets.westernMinimal as unknown as ItemRowLike[]).map(toEngineItem),
+};
+
+export function named(items: EngineItem[], name: string): EngineItem {
+  const it = items.find((i) => i.name === name);
+  if (!it) throw new Error(`fixture item not found: ${name}`);
+  return it;
+}

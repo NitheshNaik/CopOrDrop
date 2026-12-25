@@ -3,6 +3,9 @@
 import { ChevronLeft, ChevronRight, Lock, LockOpen, Plus, X } from "lucide-react";
 import { AnimatePresence, motion } from "motion/react";
 import Image from "next/image";
+import Link from "next/link";
+import { formatInrRange, plural } from "@/lib/invest/format";
+import type { GhostView } from "@/lib/invest/ghosts";
 import type { OutfitView, PieceView } from "@/lib/outfits/generate";
 import { mediaUrl } from "@/lib/media/url";
 import { cn } from "@/lib/utils";
@@ -33,6 +36,7 @@ export function OutfitBoard({
   locks,
   candidates,
   addable,
+  ghosts = [],
   busy,
   actions,
 }: {
@@ -41,6 +45,8 @@ export function OutfitBoard({
   candidates: Partial<Record<Slot, PieceView[]>>;
   /** Empty optional slots that may be added to this outfit. */
   addable: Slot[];
+  /** Staples that would fill empty slots. */
+  ghosts?: GhostView[];
   busy: boolean;
   actions: BoardActions;
 }) {
@@ -65,6 +71,8 @@ export function OutfitBoard({
             />
           );
         }
+        const ghost = ghosts.find((g) => g.slot === slot);
+        if (ghost) return <GhostCard key={slot} ghost={ghost} />;
         if (addable.includes(slot)) {
           return (
             <button
@@ -84,6 +92,26 @@ export function OutfitBoard({
         return null;
       })}
     </div>
+  );
+}
+
+export function GhostCard({ ghost, className }: { ghost: GhostView; className?: string }) {
+  return (
+    <Link
+      href={`/invest#${ghost.stapleKey.replace(/[^a-z0-9]+/gi, "-")}`}
+      className={cn(
+        AREAS[ghost.slot],
+        "group grid content-center justify-items-center gap-2 rounded-sm border border-dashed border-foreground/30 p-3 text-center transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-ring",
+        className,
+      )}
+    >
+      <span aria-hidden className="size-8 rounded-full opacity-70 ring-1 ring-black/10" style={{ backgroundColor: ghost.hex }} />
+      <span className="text-xs text-muted-foreground">Missing {SLOT_LABELS[ghost.slot].toLowerCase()}</span>
+      <span className="text-sm text-balance">{ghost.name}</span>
+      <span className="text-xs text-muted-foreground tabular-nums">
+        {ghost.slot === "layer" || ghost.slot === "drape" ? "finishes" : "unlocks"} {plural(ghost.looks, "look")} · {formatInrRange(ghost.costInr)}
+      </span>
+    </Link>
   );
 }
 

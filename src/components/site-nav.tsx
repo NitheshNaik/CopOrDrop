@@ -8,6 +8,7 @@ const LINKS = [
   { href: "/closet", label: "Closet" },
   { href: "/outfits", label: "Outfits" },
   { href: "/fit", label: "Fit" },
+  { href: "/invest", label: "Invest" },
 ] as const;
 
 export function SiteNav() {

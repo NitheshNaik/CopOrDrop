@@ -4,8 +4,10 @@ import { styleWeights, wardrobeItems } from "@/lib/db/schema";
 import { buildProofIndex } from "@/lib/engine/proof-of-wear";
 import { solve, type Reason, type ScoredOutfit } from "@/lib/engine/solver";
 import { toEngineItem, type EngineItem } from "@/lib/engine/types";
-import { summarize, type WeatherSummary } from "@/lib/engine/weather";
+import { EVENING_COOLS, summarize, type WeatherSummary } from "@/lib/engine/weather";
 import { resolveWeights } from "@/lib/engine/weights";
+import { ghostsFor, type GhostView } from "@/lib/invest/ghosts";
+import { listDismissals } from "@/lib/invest/store";
 import { getProfile, toBodyMeasurements } from "@/lib/profile/store";
 import type { OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { homeWeather } from "@/lib/weather/store";
@@ -43,6 +45,8 @@ export interface WeatherView {
 export interface GenerateResult {
   outfits: OutfitView[];
   missingSlots: Slot[];
+  /** Staples that would fill empty slots: shown as ghost cards. */
+  ghosts: GhostView[];
   candidates: Partial<Record<Slot, PieceView[]>>;
   weather: WeatherView;
   hasProfile: boolean;
@@ -73,11 +77,12 @@ function view(o: ScoredOutfit, stretch: boolean): OutfitView {
 
 export async function generateOutfits(req: GenerateRequest, now = new Date()): Promise<GenerateResult> {
   const db = getDb();
-  const [rows, profile, weightRows, logs] = await Promise.all([
+  const [rows, profile, weightRows, logs, dismissals] = await Promise.all([
     db.select().from(wardrobeItems).where(isNull(wardrobeItems.deletedAt)),
     getProfile(),
     db.select({ key: styleWeights.key, value: styleWeights.value }).from(styleWeights),
     loggedWears(),
+    listDismissals(),
   ]);
   const reading = await homeWeather(profile, now);
   const summary = reading.snapshot ? summarize(reading.snapshot) : null;
@@ -96,6 +101,12 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
     now,
   });
 
+  // Ghost cards: empty core slots, plus a layer when the evening cools and none is owned.
+  const ghostSlots: Slot[] = [...result.missingSlots];
+  const coolEvening = summary && !req.ignoreWeather && (summary.dayFeelsC < 18 || summary.dayToEveningDelta >= EVENING_COOLS);
+  if (coolEvening && !result.candidates.layer?.length) ghostSlots.push("layer");
+  const ghosts = ghostSlots.length ? ghostsFor(items, req.occasion, ghostSlots, new Set(dismissals.map((d) => d.key))) : [];
+
   const byId = new Map(items.map((i) => [i.id, i]));
   const candidates: Partial<Record<Slot, PieceView[]>> = {};
   for (const [slot, ids] of Object.entries(result.candidates) as [Slot, string[]][]) {
@@ -105,6 +116,7 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
   return {
     outfits: [...result.outfits.map((o) => view(o, false)), ...(result.stretch ? [view(result.stretch, true)] : [])],
     missingSlots: result.missingSlots,
+    ghosts,
     candidates,
     weather: { status: reading.status, fetchedAt: reading.fetchedAt, locationLabel: reading.locationLabel, summary },
     hasProfile: body !== null,
