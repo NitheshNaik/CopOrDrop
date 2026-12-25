@@ -1,13 +1,13 @@
 "use client";
 
 import { ChevronLeft, ChevronRight, Lock, LockOpen, Plus, X } from "lucide-react";
-import { AnimatePresence, motion } from "motion/react";
+import { motion } from "motion/react";
 import Image from "next/image";
 import Link from "next/link";
 import { formatInrRange, plural } from "@/lib/invest/format";
 import type { GhostView } from "@/lib/invest/ghosts";
 import type { OutfitView, PieceView } from "@/lib/outfits/generate";
-import { mediaUrl } from "@/lib/media/url";
+import { garmentUrl } from "@/lib/media/url";
 import { cn } from "@/lib/utils";
 import { SLOT_LABELS, type Slot } from "@/lib/wear/vocab";
 
@@ -31,6 +31,20 @@ export interface BoardActions {
   onAdd: (slot: Slot) => void;
 }
 
+/**
+ * Size limits per piece on the look card (share of the card's width, and a height cap). Each
+ * cut-out keeps its own shape inside these, so pieces can sit flush against each other.
+ */
+const SIZE: Record<Slot, { w: string; h: string }> = {
+  hat: { w: "26%", h: "4.5rem" },
+  layer: { w: "26%", h: "12rem" },
+  top: { w: "64%", h: "15rem" },
+  drape: { w: "26%", h: "12rem" },
+  bottom: { w: "54%", h: "20rem" },
+  socks: { w: "18%", h: "5rem" },
+  shoes: { w: "44%", h: "6.5rem" },
+};
+
 export function OutfitBoard({
   outfit,
   locks,
@@ -50,74 +64,92 @@ export function OutfitBoard({
   busy: boolean;
   actions: BoardActions;
 }) {
+  const piece = (slot: Slot) => {
+    const p = outfit.pieces[slot];
+    if (p) {
+      return (
+        <SlotPiece
+          key={slot}
+          slot={slot}
+          piece={p}
+          locked={locks[slot] === p.id}
+          canSwap={(candidates[slot]?.length ?? 0) > 1}
+          optional={OPTIONAL.has(slot)}
+          busy={busy}
+          actions={actions}
+        />
+      );
+    }
+    const ghost = ghosts.find((g) => g.slot === slot);
+    return ghost ? <GhostCard key={slot} ghost={ghost} compact className="h-28" style={{ width: SIZE[slot].w }} /> : null;
+  };
+
+  // Rows touch: a small negative margin eats the cut-outs' own transparent padding.
   return (
-    <div
-      className="grid gap-3 [grid-template-areas:'layer_top_drape'_'layer_top_hat'_'socks_bottom_shoes'_'socks_bottom_shoes'] [grid-template-columns:1fr_1.3fr_1fr] [grid-template-rows:repeat(4,minmax(0,7.5rem))]"
-      aria-busy={busy}
-    >
-      {BOARD_SLOTS.map((slot) => {
-        const piece = outfit.pieces[slot];
-        if (piece) {
+    <div className="grid w-full max-w-md gap-3">
+      <div className="flex flex-col items-center rounded-xl bg-paper-2 px-4 py-6" aria-busy={busy}>
+        {piece("hat")}
+        <div className="flex w-full items-end justify-center gap-1">{[piece("layer"), piece("top"), piece("drape")]}</div>
+        <div className="-mt-2 flex w-full justify-center">{piece("bottom")}</div>
+        <div className="-mt-2 flex w-full items-start justify-center gap-1">{[piece("socks"), piece("shoes")]}</div>
+      </div>
+
+      <ul className="grid gap-1 text-sm">
+        {BOARD_SLOTS.filter((slot) => outfit.pieces[slot]).map((slot) => {
+          const piece = outfit.pieces[slot]!;
           return (
-            <SlotCard
+            <li key={slot} className="flex min-w-0 items-baseline gap-2">
+              <span className="w-14 shrink-0 text-xs text-muted-foreground">{SLOT_LABELS[slot]}</span>
+              <span className="truncate">{piece.name}</span>
+              {piece.trial && <span className="shrink-0 text-xs text-oxblood">trial</span>}
+              {locks[slot] === piece.id && <Lock aria-label="locked" className="size-3 shrink-0 text-primary" />}
+            </li>
+          );
+        })}
+      </ul>
+
+      {addable.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {addable.map((slot) => (
+            <button
               key={slot}
-              slot={slot}
-              piece={piece}
-              locked={locks[slot] === piece.id}
-              canSwap={(candidates[slot]?.length ?? 0) > 1}
-              optional={OPTIONAL.has(slot)}
-              busy={busy}
-              actions={actions}
-            />
-          );
-        }
-        const ghost = ghosts.find((g) => g.slot === slot);
-        if (ghost) return <GhostCard key={slot} ghost={ghost} />;
-        if (addable.includes(slot)) {
-          // Same two rows as a filled tile (picture, then caption) so the board's edges line up.
-          return (
-            <div key={slot} className={cn(AREAS[slot], "grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-1")}>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => actions.onAdd(slot)}
-                className="flex min-h-0 items-center justify-center gap-1.5 rounded-md border-2 border-dashed border-border text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
-              >
-                <Plus aria-hidden className="size-4" /> Add {SLOT_LABELS[slot].toLowerCase()}
-              </button>
-              <p aria-hidden className="text-xs text-muted-foreground">
-                {SLOT_LABELS[slot]}, optional
-              </p>
-            </div>
-          );
-        }
-        return null;
-      })}
+              type="button"
+              disabled={busy}
+              onClick={() => actions.onAdd(slot)}
+              className="inline-flex h-8 items-center gap-1.5 rounded-full border border-dashed border-border px-3 text-[13px] text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+            >
+              <Plus aria-hidden className="size-3.5" /> Add {SLOT_LABELS[slot].toLowerCase()}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
 
-export function GhostCard({ ghost, className }: { ghost: GhostView; className?: string }) {
+export function GhostCard({ ghost, className, compact, style }: { ghost: GhostView; className?: string; compact?: boolean; style?: React.CSSProperties }) {
   return (
     <Link
+      style={style}
       href={`/invest#${ghost.stapleKey.replace(/[^a-z0-9]+/gi, "-")}`}
       className={cn(
         AREAS[ghost.slot],
-        "group grid content-center justify-items-center gap-2 rounded-md border-2 border-dashed border-lead/60 p-3 text-center transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-ring",
+        "group grid min-h-0 content-center justify-items-center gap-2 rounded-md border-2 border-dashed border-lead/60 p-3 text-center transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-ring",
+        compact && "gap-1 overflow-hidden p-2",
         className,
       )}
     >
       <span aria-hidden className="size-8 rounded-full opacity-70 ring-1 ring-foreground/25" style={{ backgroundColor: ghost.hex }} />
       <span className="text-xs text-muted-foreground">Missing {SLOT_LABELS[ghost.slot].toLowerCase()}</span>
       <span className="text-sm text-balance">{ghost.name}</span>
-      <span className="text-xs text-muted-foreground tabular-nums">
+      <span className={cn("text-xs text-muted-foreground tabular-nums", compact && "sr-only")}>
         {ghost.slot === "layer" || ghost.slot === "drape" ? "finishes" : "unlocks"} {plural(ghost.looks, "look")}, {formatInrRange(ghost.costInr)}
       </span>
     </Link>
   );
 }
 
-function SlotCard({
+function SlotPiece({
   slot,
   piece,
   locked,
@@ -137,60 +169,52 @@ function SlotCard({
   const label = SLOT_LABELS[slot];
   const big = slot === "top" || slot === "bottom";
   return (
-    <figure className={cn(AREAS[slot], "group grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-1")}>
-      <div
-        className={cn("crt relative min-h-0 overflow-hidden rounded-md border-2 border-border bg-well transition-colors", locked && "border-primary")}
+    <figure
+      className={cn("group relative flex justify-center rounded-md focus-within:ring-2 focus-within:ring-ring/40", locked && "ring-2 ring-primary/60")}
+      style={{ width: SIZE[slot].w }}
+    >
+      <motion.div
+        key={piece.id}
+        className="flex justify-center"
+        initial={{ opacity: 0, scale: 0.97 }}
+        animate={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
       >
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.div
-            key={piece.id}
-            className="absolute inset-0"
-            initial={{ opacity: 0, scale: 0.97 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.97 }}
-            transition={{ duration: 0.22, ease: [0.2, 0, 0, 1] }}
-          >
-            {piece.imagePath ? (
-              <Image
-                src={mediaUrl(piece.imagePath)}
-                alt={piece.name}
-                fill
-                sizes={big ? "(min-width: 1024px) 26vw, 40vw" : "(min-width: 1024px) 16vw, 28vw"}
-                className={cn("cutout-shadow object-contain", big ? "p-4" : "p-2.5")}
-              />
-            ) : (
-              <span className="flex h-full items-center justify-center p-3 text-center text-sm text-muted-foreground">{piece.name}</span>
-            )}
-          </motion.div>
-        </AnimatePresence>
-        <div className="absolute top-1.5 right-1.5 z-10 flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
-          <IconButton label={locked ? `Unlock ${label.toLowerCase()}` : `Lock ${label.toLowerCase()}`} pressed={locked} onClick={() => actions.onToggleLock(slot)} disabled={busy}>
-            {locked ? <Lock /> : <LockOpen />}
-          </IconButton>
-          {optional && (
-            <IconButton label={`Remove ${label.toLowerCase()}`} onClick={() => actions.onRemove(slot)} disabled={busy}>
-              <X />
-            </IconButton>
-          )}
-        </div>
-        {canSwap && (
-          <div className="absolute inset-x-1.5 bottom-1.5 z-10 flex justify-between opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
-            <IconButton label={`Previous ${label.toLowerCase()}`} onClick={() => actions.onSwap(slot, -1)} disabled={busy}>
-              <ChevronLeft />
-            </IconButton>
-            <IconButton label={`Next ${label.toLowerCase()}`} onClick={() => actions.onSwap(slot, 1)} disabled={busy}>
-              <ChevronRight />
-            </IconButton>
-          </div>
+        {piece.imagePath ? (
+          <Image
+            // Cleaned and cropped: margins or stray marks would leave gaps between pieces.
+            src={garmentUrl(piece.imagePath)}
+            alt={`${label}: ${piece.name}`}
+            width={600}
+            height={800}
+            sizes={big || slot === "shoes" ? "(min-width: 1024px) 18rem, 60vw" : "(min-width: 1024px) 9rem, 30vw"}
+            className="block h-auto w-auto max-w-full object-contain"
+            style={{ maxHeight: SIZE[slot].h }}
+          />
+        ) : (
+          <span className="flex h-24 items-center justify-center p-2 text-center text-sm text-muted-foreground">{piece.name}</span>
         )}
-        {locked && <Lock aria-hidden className="absolute top-2 left-2 z-10 size-3.5 text-primary lg:group-hover:hidden" />}
+      </motion.div>
+      <div className="absolute top-0 right-0 z-10 flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+        <IconButton label={locked ? `Unlock ${label.toLowerCase()}` : `Lock ${label.toLowerCase()}`} pressed={locked} onClick={() => actions.onToggleLock(slot)} disabled={busy}>
+          {locked ? <Lock /> : <LockOpen />}
+        </IconButton>
+        {optional && (
+          <IconButton label={`Remove ${label.toLowerCase()}`} onClick={() => actions.onRemove(slot)} disabled={busy}>
+            <X />
+          </IconButton>
+        )}
       </div>
-      <figcaption className="flex min-w-0 items-baseline gap-1.5 text-sm">
-        <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
-        <span className="truncate">{piece.name}</span>
-        {piece.trial && <span className="shrink-0 text-xs text-oxblood">trial</span>}
-        {locked && <span className="sr-only"> (locked)</span>}
-      </figcaption>
+      {canSwap && (
+        <div className="absolute inset-x-0 top-1/2 z-10 flex -translate-y-1/2 justify-between opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+          <IconButton label={`Previous ${label.toLowerCase()}`} onClick={() => actions.onSwap(slot, -1)} disabled={busy}>
+            <ChevronLeft />
+          </IconButton>
+          <IconButton label={`Next ${label.toLowerCase()}`} onClick={() => actions.onSwap(slot, 1)} disabled={busy}>
+            <ChevronRight />
+          </IconButton>
+        </div>
+      )}
     </figure>
   );
 }

@@ -27,10 +27,16 @@ export function garmentFor(category: Category): GarmentPart | null {
 }
 
 /** Cut-out job input for a garment photo, plus the memo key that tells apart old whole-person cut-outs. */
+/**
+ * Version of the cut-out's framing. The worker now crops every cut-out tightly to the garment;
+ * cut-outs made before that kept the photo's whole frame, so they must not be reused.
+ */
+export const CUTOUT_CROP = "tight";
+
 export function cutoutInput(category: Category, imagePath: string, outputPath: string) {
   const garment = garmentFor(category);
   return {
-    input: { image_path: imagePath, output_path: outputPath, ...(garment ? { garment } : {}) },
-    memoKey: garment ? { garment } : undefined,
+    input: { image_path: imagePath, output_path: outputPath, crop: CUTOUT_CROP, ...(garment ? { garment } : {}) },
+    memoKey: { crop: CUTOUT_CROP, ...(garment ? { garment } : {}) } as Record<string, string>,
   };
 }

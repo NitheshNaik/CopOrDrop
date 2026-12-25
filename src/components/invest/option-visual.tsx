@@ -1,6 +1,6 @@
 import { Scissors } from "lucide-react";
 import Image from "next/image";
-import { mediaUrl } from "@/lib/media/url";
+import { garmentUrl } from "@/lib/media/url";
 import type { OptionView } from "@/lib/invest/report";
 import { cn } from "@/lib/utils";
 
@@ -10,7 +10,7 @@ export function OptionVisual({ option, size = "md" }: { option: Pick<OptionView,
   if (option.imagePath) {
     return (
       <span className={cn("relative block shrink-0 overflow-hidden rounded-sm bg-secondary", box)}>
-        <Image src={mediaUrl(option.imagePath)} alt="" fill sizes="64px" className="object-contain p-1 cutout-shadow" />
+        <Image src={garmentUrl(option.imagePath)} alt="" fill sizes="64px" className="object-contain p-1 cutout-shadow" />
         {option.kind === "tailor" && <Scissors aria-hidden className="absolute right-0.5 bottom-0.5 size-3.5 rounded-full bg-background p-0.5" />}
       </span>
     );

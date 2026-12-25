@@ -36,7 +36,7 @@ export function PhotoModeChoice({
       </ToggleGroup>
       <p className="text-xs text-pretty text-muted-foreground">
         {value === "original"
-          ? "Shown as uploaded and colours are read from the whole photo. Best for photos already cropped close or on a transparent background."
+          ? "Your photo is used as it is, with only an empty transparent border trimmed off. Colours are read from the whole photo. Best for photos already cropped close or on a transparent background."
           : "The background and anyone wearing it are removed, so only the garment is left."}
       </p>
     </fieldset>

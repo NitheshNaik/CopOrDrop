@@ -9,7 +9,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { slotBlockedReason } from "@/lib/engine/slots";
-import { mediaUrl } from "@/lib/media/url";
+import { garmentUrl } from "@/lib/media/url";
 import type { GenerateResult, OutfitView } from "@/lib/outfits/generate";
 import { cn } from "@/lib/utils";
 import { OCCASION_BANDS, OCCASION_LABELS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
@@ -307,7 +307,7 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
                   onLogged={() => startTransition(() => router.refresh())}
                 />
                 <WhyDrawer outfit={current} />
-                <Button variant="ghost" size="sm" onClick={() => void generate()} disabled={busy}>
+                <Button variant="ghost" onClick={() => void generate()} disabled={busy}>
                   {busy ? <RefreshCw aria-hidden className="animate-spin" /> : <Shuffle aria-hidden />}
                   {lockedCount ? `Shuffle around ${lockedCount} locked` : "Shuffle"}
                 </Button>
@@ -341,7 +341,7 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
                         const p = o.pieces[s];
                         return (
                           <span key={s} className="relative aspect-square overflow-hidden rounded-sm bg-secondary">
-                            {p?.imagePath && <Image src={mediaUrl(p.imagePath)} alt="" fill sizes="56px" className="object-contain p-0.5 cutout-shadow" />}
+                            {p?.imagePath && <Image src={garmentUrl(p.imagePath)} alt="" fill sizes="56px" className="object-contain p-0.5 cutout-shadow" />}
                           </span>
                         );
                       })}

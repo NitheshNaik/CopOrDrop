@@ -9,7 +9,7 @@ import { useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import type { WardrobeItem } from "@/lib/db/schema";
-import { mediaUrl } from "@/lib/media/url";
+import { garmentUrl, mediaUrl } from "@/lib/media/url";
 import { draftFromItem, draftToPayload, type ItemDraft } from "@/lib/wardrobe/draft";
 import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
 import { FABRIC_FIT_CATEGORIES, MEASUREMENT_FIELDS } from "@/lib/wardrobe/measurements";
@@ -220,7 +220,7 @@ export function ItemInspector({
       </div>
 
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-muted ring-1 ring-border">
-        <Image src={mediaUrl(photo)} alt={item.name} fill sizes="(min-width: 1024px) 420px, 100vw" loading="eager" className="object-contain p-3 cutout-shadow" />
+        <Image src={photo === item.originalImagePath ? mediaUrl(photo) : garmentUrl(photo)} alt={item.name} fill sizes="(min-width: 1024px) 420px, 100vw" loading="eager" className="object-contain p-3 cutout-shadow" />
       </div>
       {item.cutoutImagePath && (
         <button

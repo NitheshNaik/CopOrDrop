@@ -13,7 +13,7 @@ import { styleWeights } from "@/lib/db/schema";
 import type { CandidateEvaluation } from "@/lib/engine/candidate";
 import { resolveWeights } from "@/lib/engine/weights";
 import { formatInr, formatInrRange } from "@/lib/invest/format";
-import { mediaUrl } from "@/lib/media/url";
+import { garmentUrl } from "@/lib/media/url";
 import { cn } from "@/lib/utils";
 import { isUuid } from "@/lib/wardrobe/queries";
 import { CATEGORY_LABELS, OCCASION_BANDS, OCCASION_LABELS, subCategoryLabel } from "@/lib/wardrobe/taxonomy";
@@ -56,7 +56,7 @@ export default async function CheckDetailPage({
       <div className="grid gap-10 lg:grid-cols-[minmax(0,24rem)_minmax(0,1fr)] lg:gap-14">
         <aside className="grid content-start gap-5">
           <div className="relative aspect-[4/5] overflow-hidden rounded-sm bg-muted">
-            <Image src={mediaUrl(c.cutoutPath ?? c.imagePath)} alt={c.name} fill priority sizes="(min-width: 1024px) 24rem, 100vw" className="object-contain p-4 cutout-shadow" />
+            <Image src={garmentUrl(c.cutoutPath ?? c.imagePath)} alt={c.name} fill priority sizes="(min-width: 1024px) 24rem, 100vw" className="object-contain p-4 cutout-shadow" />
           </div>
           <div className="grid gap-1">
             <h1 className="display text-4xl text-balance">{c.name}</h1>
@@ -420,7 +420,7 @@ function Thumbs({ pieces, highlight, size = "md" }: { pieces: PieceRef[]; highli
           className={cn("relative overflow-hidden rounded-sm border bg-muted", size === "sm" ? "size-16" : "size-20", p.id === highlight ? "border-foreground" : "border-border")}
           title={p.name}
         >
-          {p.imagePath && <Image src={mediaUrl(p.imagePath)} alt={p.name} fill sizes={size === "sm" ? "64px" : "80px"} className="object-contain p-1 cutout-shadow" />}
+          {p.imagePath && <Image src={garmentUrl(p.imagePath)} alt={p.name} fill sizes={size === "sm" ? "64px" : "80px"} className="object-contain p-1 cutout-shadow" />}
         </li>
       ))}
     </ul>

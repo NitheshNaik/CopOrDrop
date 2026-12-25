@@ -31,7 +31,7 @@ export function WhyDrawer({ outfit }: { outfit: OutfitView }) {
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline">
           Why this works
         </Button>
       </DialogTrigger>

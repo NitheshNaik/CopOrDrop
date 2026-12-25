@@ -3,7 +3,7 @@ import Link from "next/link";
 import type { WardrobeItem } from "@/lib/db/schema";
 import type { ItemAiStatus } from "@/lib/ai/jobs";
 import { JOB_LABELS } from "@/lib/ai/labels";
-import { mediaUrl } from "@/lib/media/url";
+import { garmentUrl } from "@/lib/media/url";
 import { CATEGORY_LABELS, subCategoryLabel } from "@/lib/wardrobe/taxonomy";
 import { cn } from "@/lib/utils";
 
@@ -53,7 +53,7 @@ export function ItemCard({
           )}
         >
           <Image
-            src={mediaUrl(item.cutoutImagePath ?? item.originalImagePath)}
+            src={garmentUrl(item.cutoutImagePath ?? item.originalImagePath)}
             alt={item.name}
             fill
             sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"

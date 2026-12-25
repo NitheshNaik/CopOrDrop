@@ -6,7 +6,7 @@ import { AiRefresh } from "@/components/references/ai-refresh";
 import { ReferenceSettings } from "@/components/references/reference-settings";
 import { SignatureEditor } from "@/components/references/signature-editor";
 import { loadReference, type MatchView } from "@/lib/references/board";
-import { mediaUrl } from "@/lib/media/url";
+import { garmentUrl, mediaUrl } from "@/lib/media/url";
 import { isUuid } from "@/lib/wardrobe/queries";
 import { OCCASION_LABELS } from "@/lib/wardrobe/taxonomy";
 import { SLOT_LABELS } from "@/lib/wear/vocab";
@@ -152,7 +152,7 @@ function Match({ m, rank }: { m: MatchView; rank: number }) {
         <ul className="flex flex-wrap gap-2">
           {m.pieces.map((p) => (
             <li key={p.id} className="relative size-20 overflow-hidden rounded-sm border border-border bg-muted" title={p.name}>
-              {p.imagePath && <Image src={mediaUrl(p.imagePath)} alt={p.name} fill sizes="80px" className="object-contain p-1 cutout-shadow" />}
+              {p.imagePath && <Image src={garmentUrl(p.imagePath)} alt={p.name} fill sizes="80px" className="object-contain p-1 cutout-shadow" />}
             </li>
           ))}
         </ul>

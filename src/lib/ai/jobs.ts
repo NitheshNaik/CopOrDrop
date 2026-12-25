@@ -6,6 +6,7 @@ import { aiJobs, wardrobeItems, type AiJob, type AiJobKind, type AiJobStatus, ty
 import type { PhotoMode } from "@/lib/wardrobe/taxonomy";
 import { getServerEnv } from "@/lib/env";
 import { resolveMediaPath } from "@/lib/media/paths";
+import { writeTrimmedCopy } from "@/lib/media/thumbs";
 import { withFitConfidence } from "@/lib/wardrobe/validation";
 import { extractPalette, type PaletteColor } from "./colors";
 import { planTagApplication } from "./suggestions";
@@ -21,6 +22,11 @@ const ACTIVE: AiJobStatus[] = ["queued", "running"];
 
 export function cutoutPathFor(sha: string): string {
   return `cutouts/${sha}.png`;
+}
+
+/** "Keep photo as is": the uploaded photo cropped to the garment (kept apart from AI cut-outs). */
+export function trimmedPathFor(sha: string): string {
+  return `cutouts/trim-${sha}.png`;
 }
 
 /** Nudge the worker so queued jobs start now instead of at its next poll. */
@@ -153,19 +159,31 @@ export async function paletteFromFile(relative: string): Promise<PaletteColor[]>
 
 /**
  * "Keep photo as is": read the colours from the uploaded photo itself (a transparent PNG's
- * clear pixels are skipped) and drop any cut-out. Colours the user set stay.
+ * clear pixels are skipped) and show it cropped to the garment. The crop is a separate copy
+ * (no AI, nothing removed but the empty transparent border); the upload itself is never changed.
+ * Colours the user set stay.
  */
-export async function colorsFromOriginal(item: Pick<WardrobeItem, "id" | "originalImagePath">): Promise<void> {
+export async function colorsFromOriginal(item: Pick<WardrobeItem, "id" | "originalImagePath" | "imageSha256">): Promise<void> {
   const palette = await paletteFromFile(item.originalImagePath).catch(() => [] as PaletteColor[]);
+  const trimmed = await trimmedCopy(item).catch(() => null);
   await getDb().transaction(async (tx) => {
     const [current] = await tx.select().from(wardrobeItems).where(eq(wardrobeItems.id, item.id)).for("update");
     if (!current || current.photoMode !== "original") return;
     const keepColors = current.userConfirmedFields.includes("colors_lab");
     await tx
       .update(wardrobeItems)
-      .set({ cutoutImagePath: null, ...(keepColors ? {} : { colorsLab: palette }) })
+      .set({ cutoutImagePath: trimmed, ...(keepColors ? {} : { colorsLab: palette }) })
       .where(eq(wardrobeItems.id, item.id));
   });
+}
+
+/** The cropped copy of a kept-as-is photo, or null when it has no transparent border. */
+async function trimmedCopy(item: Pick<WardrobeItem, "originalImagePath" | "imageSha256">): Promise<string | null> {
+  const source = resolveMediaPath(item.originalImagePath);
+  const relative = trimmedPathFor(item.imageSha256);
+  const target = resolveMediaPath(relative);
+  if (!source || !target) return null;
+  return (await writeTrimmedCopy(source, target)) ? relative : null;
 }
 
 /**

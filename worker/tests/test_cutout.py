@@ -40,7 +40,8 @@ def test_writes_png_cutout_and_reports_foreground(tmp_path):
         max_side=2048,
         remove=fake_remove(0.5),
     )
-    assert result == {"cutout_path": "cutouts/abc.png", "width": 300, "height": 200, "foreground_ratio": 0.5, "garment_only": False}
+    # Cropped to the kept top half plus a 1% margin; foreground is measured on the whole photo.
+    assert result == {"cutout_path": "cutouts/abc.png", "width": 300, "height": 103, "foreground_ratio": 0.5, "garment_only": False}
     with Image.open(tmp_path / "cutouts" / "abc.png") as out:
         assert out.mode == "RGBA"
 
@@ -52,7 +53,7 @@ def test_applies_exif_rotation_and_downscales(tmp_path):
         "m",
         media_dir=str(tmp_path),
         max_side=200,
-        remove=fake_remove(0.8),
+        remove=fake_remove(1.0),  # keep everything, so no crop: size shows rotation + downscale only
     )
     assert (result["width"], result["height"]) == (50, 200)
 
@@ -108,7 +109,7 @@ def test_rembg_firm_mask_on_real_post_process():
 
 # ---- garment only --------------------------------------------------------------------------
 
-from app.jobs.cutout import crop_to_content, garment_alpha  # noqa: E402
+from app.jobs.cutout import content_box, crop_to_content, garment_alpha  # noqa: E402
 
 
 def person_with_shirt(h=200, w=100):
@@ -199,5 +200,36 @@ def test_transparent_pixels_are_blanked(tmp_path):
     write_jpeg(tmp_path / "originals" / "b.jpg")
     run_cutout({"image_path": "originals/b.jpg", "output_path": "cutouts/b.png"}, "m", media_dir=str(tmp_path), max_side=2048, remove=fake_remove(0.5))
     with Image.open(tmp_path / "cutouts" / "b.png") as out:
-        assert out.getpixel((0, 199)) == (0, 0, 0, 0)
+        assert out.size == (300, 103)  # kept top half + a 3 px transparent margin below it
+        assert out.getpixel((0, 102)) == (0, 0, 0, 0)
         assert out.getpixel((0, 0))[3] == 255
+
+
+def test_content_box_ignores_specks_and_watermarks():
+    alpha = np.zeros((200, 200), dtype=np.uint8)
+    alpha[60:140, 50:150] = 255
+    alpha[190:193, 190:193] = 255  # a corner sparkle
+    assert content_box(alpha) == (50, 60, 150, 140)
+    assert content_box(np.zeros((10, 10), dtype=np.uint8)) is None
+
+
+def test_every_cutout_is_cropped_tightly(tmp_path):
+    """A shoe in the middle of a wide photo comes out as just the shoe, not the whole frame."""
+    write_jpeg(tmp_path / "originals" / "shoe.jpg", size=(400, 300))
+
+    def remove(image, model):
+        rgba = image.convert("RGBA")
+        alpha = np.zeros((rgba.height, rgba.width), dtype=np.uint8)
+        alpha[120:180, 100:300] = 255  # the shoe: 200 x 60 in a 400 x 300 photo
+        rgba.putalpha(Image.fromarray(alpha))
+        return rgba
+
+    result = run_cutout(
+        {"image_path": "originals/shoe.jpg", "output_path": "cutouts/shoe.png"},
+        "m",
+        media_dir=str(tmp_path),
+        max_side=2048,
+        remove=remove,
+    )
+    assert (result["width"], result["height"]) == (204, 64)  # shoe + 2 px margin each side
+    assert result["foreground_ratio"] == 0.1

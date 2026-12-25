@@ -33,8 +33,14 @@ MIN_GARMENT_SHARE = 0.15
 MIN_WEARER_SHARE = 0.08
 # Specks of "garment" smaller than this share of the garment are dropped.
 MIN_PIECE_SHARE = 0.01
-# Transparent margin kept around the garment after cropping, as a share of its longer side.
-CROP_PAD = 0.04
+# ---- Tight crop: every cut-out is cropped to the garment ----------------------------------
+# Background removal keeps the photo's whole frame, so a shoe shot from a metre away would be a
+# small shoe inside a big transparent canvas. Every cut-out is cropped to what's left.
+# Transparent margin kept around the garment, as a share of its longer side.
+CROP_PAD = 0.01
+# A row or column counts as garment only if this share of it is solid: a stray speck or a
+# corner watermark can't stretch the crop.
+MIN_LINE_SHARE = 0.02
 
 
 class CutoutError(RuntimeError):
@@ -93,9 +99,20 @@ def clear_hidden(rgba: Image.Image, alpha: np.ndarray) -> Image.Image:
     return Image.fromarray(px, "RGBA")
 
 
+def content_box(alpha: np.ndarray, line_share: float = MIN_LINE_SHARE) -> tuple[int, int, int, int] | None:
+    """(left, top, right, bottom) of the garment, ignoring rows/columns with only a few solid pixels."""
+    solid = alpha >= 16
+    height, width = solid.shape
+    rows = np.flatnonzero(solid.sum(axis=1) >= max(1, round(width * line_share)))
+    cols = np.flatnonzero(solid.sum(axis=0) >= max(1, round(height * line_share)))
+    if rows.size == 0 or cols.size == 0:
+        return None
+    return int(cols[0]), int(rows[0]), int(cols[-1]) + 1, int(rows[-1]) + 1
+
+
 def crop_to_content(rgba: Image.Image, pad: float = CROP_PAD) -> Image.Image:
-    """Crop to the visible pixels plus a small transparent margin."""
-    box = rgba.getchannel("A").point(lambda a: 255 if a >= 16 else 0).getbbox()
+    """Crop to the garment plus a small transparent margin."""
+    box = content_box(np.asarray(rgba.getchannel("A")))
     if not box:
         return rgba
     left, top, right, bottom = box
@@ -129,14 +146,14 @@ def run_cutout(
         restricted = garment_alpha(np.asarray(rgba.getchannel("A")), segment_cloth(image), garment)
         if restricted is not None:
             rgba.putalpha(Image.fromarray(restricted))
-            rgba = crop_to_content(rgba)
             garment_only = True
 
-    alpha = np.asarray(rgba.getchannel("A"))
-    rgba = clear_hidden(rgba, alpha)
-    foreground = float((alpha >= 128).mean())
+    # Share of the whole photo that is garment: judged before cropping, so the check means the same.
+    foreground = float((np.asarray(rgba.getchannel("A")) >= 128).mean())
     if foreground < MIN_FOREGROUND:
         raise CutoutError("no garment found in the photo")
+    rgba = crop_to_content(rgba)
+    rgba = clear_hidden(rgba, np.asarray(rgba.getchannel("A")))
 
     buf = io.BytesIO()
     rgba.save(buf, format="PNG", optimize=True)
