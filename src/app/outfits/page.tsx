@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { OutfitStudio } from "@/components/outfits/outfit-studio";
 import { RecentWear } from "@/components/outfits/recent-wear";
+import { ScoreCheck } from "@/components/outfits/score-check";
+import { scoreCheck } from "@/lib/outfits/score-check";
 import { generateOutfits } from "@/lib/outfits/generate";
 import { OCCASION_BANDS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { recentWearLogs } from "@/lib/wear/store";
@@ -17,7 +19,11 @@ export default async function OutfitsPage({ searchParams }: { searchParams: Prom
   const ignore = params.indoor === "1";
   const rawInspired = Array.isArray(params.inspired) ? params.inspired[0] : params.inspired;
   const inspiredBy = rawInspired && isUuid(rawInspired) ? rawInspired : null;
-  const [initial, recent] = await Promise.all([generateOutfits({ occasion, ignoreWeather: ignore, inspiredBy }), recentWearLogs(5)]);
+  const [initial, recent, check] = await Promise.all([
+    generateOutfits({ occasion, ignoreWeather: ignore, inspiredBy }),
+    recentWearLogs(5),
+    scoreCheck(),
+  ]);
 
   return (
     <div className="mx-auto grid max-w-[1440px] gap-6 px-5 py-10 sm:px-8">
@@ -27,6 +33,7 @@ export default async function OutfitsPage({ searchParams }: { searchParams: Prom
       />
       <OutfitStudio key={`${occasion}-${ignore}-${initial.inspiredBy}-${initial.logCount}`} initial={initial} initialOccasion={occasion} initialIgnore={ignore} />
       <RecentWear logs={recent} />
+      <ScoreCheck check={check} />
     </div>
   );
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BODY, byName } from "./__fixtures__/fixtures";
 import { targetBand } from "./ease-bands";
-import { computeRatios, easeChecks, fitScore, styleTips, tailoringSuggestions, verticalBalance } from "./proportions";
+import { computeRatios, easeChecks, fitScore, styleTips, tailoringSuggestions, trustedFit, verticalBalance } from "./proportions";
 import type { EngineItem } from "./types";
 
 describe("computeRatios", () => {
@@ -89,5 +89,16 @@ describe("verticalBalance", () => {
     expect(verticalBalance(175, 92)).toBeGreaterThan(0.8); // long kurta ≈ 0.64 of the figure
     expect(verticalBalance(175, 76)).toBeLessThan(0.4); // hip-length shirt ≈ 0.53, untucked
     expect(verticalBalance(175, 72)).toBeLessThan(verticalBalance(175, 48)); // ≈ 0.5 is the most static split
+  });
+});
+
+describe("trustedFit", () => {
+  it("trusts complete measurements fully and pulls partial ones toward neutral", () => {
+    expect(trustedFit(0.2, "high")).toBe(0.2);
+    expect(trustedFit(0.2, null)).toBe(0.2);
+    expect(trustedFit(0.2, "medium")).toBe(0.33);
+    expect(trustedFit(0.2, "low")).toBe(0.45);
+    expect(trustedFit(1, "low")).toBe(0.85);
+    expect(trustedFit(null, "low")).toBeNull();
   });
 });

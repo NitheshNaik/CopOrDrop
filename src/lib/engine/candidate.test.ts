@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { BODY, CANDIDATES, CLOSETS, ITEMS, named } from "./__fixtures__/fixtures";
-import { evaluateCandidate } from "./candidate";
+import { evaluateCandidate, GAIN_SCALE, gainScale, POOR_FIT_CAP, SUITABILITY_WEIGHTS } from "./candidate";
+import { NEUTRAL_FIT } from "./proportions";
 import { gapContext } from "./gaps";
 import { FEATURES } from "./style-features";
 import type { TasteModel } from "./taste";
@@ -130,5 +131,36 @@ describe("alternatives first", () => {
     expect(pricey.alternativeFirst).toBe(true);
     const cheap = evaluateCandidate({ candidate: CANDIDATES.navyChinos, items: W, body: BODY, priceInr: 300 });
     expect(cheap.alternativeFirst).toBe(false);
+  });
+});
+
+describe("outfit gain is relative to the closet", () => {
+  it("the same value is worth less to a closet that already has many looks", () => {
+    expect(gainScale(0)).toBe(GAIN_SCALE);
+    expect(gainScale(20)).toBe(GAIN_SCALE);
+    expect(gainScale(400)).toBe(100);
+  });
+
+  it("gain is the smallest suitability weight, so outfit counts can't carry a buy alone", () => {
+    const { gain, ...rest } = SUITABILITY_WEIGHTS;
+    for (const w of Object.values(rest).filter((w) => w !== SUITABILITY_WEIGHTS.taste)) expect(gain).toBeLessThan(w);
+  });
+});
+
+describe("measurement confidence", () => {
+  it("a partly measured garment gives a less confident verdict and a fit pulled toward neutral", () => {
+    const full = evaluateCandidate({ candidate: { ...CANDIDATES.navyChinos, fitConfidence: "high" }, items: W, body: BODY });
+    const partial = evaluateCandidate({ candidate: { ...CANDIDATES.navyChinos, fitConfidence: "low" }, items: W, body: BODY });
+    expect(full.subscores.ease).not.toBeNull();
+    expect(full.confidence).toBe("high");
+    expect(partial.confidence).toBe("medium");
+    expect(partial.caveats.join(" ")).toMatch(/rough guide/);
+    const neutral = NEUTRAL_FIT * 100;
+    expect(Math.abs(partial.subscores.ease! - neutral)).toBeLessThanOrEqual(Math.abs(full.subscores.ease! - neutral));
+  });
+
+  it("still caps a measured tight fit, even with few measurements", () => {
+    const tight = evaluateCandidate({ candidate: { ...CANDIDATES.tightTee, fitConfidence: "low" }, items: ITEMS, body: BODY });
+    expect(tight.suitabilityPct).toBeLessThanOrEqual(POOR_FIT_CAP);
   });
 });

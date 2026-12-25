@@ -1,7 +1,8 @@
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
 import { candidateChecks, councilReviews, councilRules, styleWeights, type CouncilChoice, type CouncilReview, type CouncilRule } from "@/lib/db/schema";
-import { resolveWeights } from "@/lib/engine/weights";
+import { resolveWeights, type ScopedRule } from "@/lib/engine/weights";
+import type { Category, OccasionBand } from "@/lib/wardrobe/taxonomy";
 import type { StyleWeightKey } from "@/lib/wear/vocab";
 import { parseReply } from "./parse";
 import type { CouncilProvider, CouncilVerdict } from "./vocab";
@@ -74,23 +75,49 @@ export function nextWeight(before: number, delta: number): number {
   return round2(Math.min(1, Math.max(0, before + delta)));
 }
 
-/** Apply a reviewed council insight as a small scoring change. Records how to undo it. */
-export async function promoteRule(input: { candidateId: string | null; insight: string; key: StyleWeightKey; delta: number }): Promise<CouncilRule> {
-  return getDb().transaction(async (tx) => {
-    const rows = await tx.select().from(styleWeights).for("update");
-    const row = rows.find((r) => r.key === input.key);
-    const before = resolveWeights(rows)[input.key];
-    const after = nextWeight(before, input.delta);
-    await tx
-      .insert(styleWeights)
-      .values({ key: input.key, value: after, source: "council", note: input.insight.slice(0, 300) })
-      .onConflictDoUpdate({ target: styleWeights.key, set: { value: after, source: "council", note: input.insight.slice(0, 300), updatedAt: new Date() } });
-    const [rule] = await tx
-      .insert(councilRules)
-      .values({ candidateCheckId: input.candidateId, insight: input.insight, weightKey: input.key, before, after, previousSource: row?.source ?? null, previousNote: row?.note ?? null })
-      .returning();
-    return rule!;
-  });
+/**
+ * Apply a reviewed council insight as a small scoring change for looks in its scope only
+ * (a category, an occasion, or both). The global weights are left alone.
+ */
+export async function promoteRule(input: {
+  candidateId: string | null;
+  insight: string;
+  key: StyleWeightKey;
+  delta: number;
+  category: Category | null;
+  occasion: OccasionBand | null;
+}): Promise<CouncilRule> {
+  if (!input.category && !input.occasion) throw new Error("A council rule needs a scope");
+  const db = getDb();
+  const before = resolveWeights(await db.select().from(styleWeights))[input.key];
+  const [rule] = await db
+    .insert(councilRules)
+    .values({
+      candidateCheckId: input.candidateId,
+      insight: input.insight,
+      weightKey: input.key,
+      before,
+      after: nextWeight(before, input.delta),
+      scoped: true,
+      scopeCategory: input.category,
+      scopeOccasion: input.occasion,
+    })
+    .returning();
+  return rule!;
+}
+
+/** Scoped rules in force, for the outfit engine. */
+export async function activeScopedRules(): Promise<ScopedRule[]> {
+  const rows = await getDb()
+    .select()
+    .from(councilRules)
+    .where(and(eq(councilRules.scoped, true), isNull(councilRules.revertedAt)))
+    .orderBy(councilRules.appliedAt);
+  return rows.map(toScopedRule);
+}
+
+export function toScopedRule(r: Pick<CouncilRule, "weightKey" | "before" | "after" | "scopeCategory" | "scopeOccasion">): ScopedRule {
+  return { key: r.weightKey as StyleWeightKey, delta: Math.round((r.after - r.before) * 100) / 100, category: r.scopeCategory, occasion: r.scopeOccasion };
 }
 
 export type UndoResult = { ok: true } | { ok: false; status: number; error: string };
@@ -101,10 +128,15 @@ export async function undoRule(id: string): Promise<UndoResult> {
     const [rule] = await tx.select().from(councilRules).where(eq(councilRules.id, id)).for("update");
     if (!rule) return { ok: false, status: 404, error: "Rule not found" };
     if (rule.revertedAt) return { ok: false, status: 409, error: "Already undone" };
+    if (rule.scoped) {
+      await tx.update(councilRules).set({ revertedAt: new Date() }).where(eq(councilRules.id, id));
+      return { ok: true };
+    }
+    // Older unscoped rules changed the global weight: restore it, newest first.
     const [newest] = await tx
       .select({ id: councilRules.id })
       .from(councilRules)
-      .where(and(eq(councilRules.weightKey, rule.weightKey), isNull(councilRules.revertedAt)))
+      .where(and(eq(councilRules.weightKey, rule.weightKey), eq(councilRules.scoped, false), isNull(councilRules.revertedAt)))
       .orderBy(desc(councilRules.appliedAt))
       .limit(1);
     if (newest?.id !== rule.id) return { ok: false, status: 409, error: "A newer change to this setting exists. Undo that one first." };

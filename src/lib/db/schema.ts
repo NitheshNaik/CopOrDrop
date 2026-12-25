@@ -360,8 +360,12 @@ export const councilReviews = pgTable(
 export type CouncilReview = typeof councilReviews.$inferSelect;
 
 /**
- * Council insights promoted into scoring after review. Records the value before and after so
- * each promotion can be undone; never applied without the user confirming.
+ * Council insights promoted into scoring after review; never applied without the user confirming.
+ *
+ * Scoped rules (the only kind created now) change one weight by (after − before) only for looks
+ * that contain the scope category and/or are for the scope occasion: one garment's critique
+ * never rewrites scoring for the whole closet. Undo just marks them reverted.
+ * Older unscoped rules changed the global style_weights row; undoing one restores it.
  */
 export const councilRules = pgTable("council_rules", {
   id: uuid("id").primaryKey().defaultRandom(),
@@ -370,6 +374,9 @@ export const councilRules = pgTable("council_rules", {
   weightKey: text("weight_key").notNull(),
   before: real("before").notNull(),
   after: real("after").notNull(),
+  scoped: boolean("scoped").notNull().default(false),
+  scopeCategory: categoryEnum("scope_category"),
+  scopeOccasion: occasionBandEnum("scope_occasion"),
   /** The style_weights row as it was (null = no override, the default applied). */
   previousSource: styleWeightSourceEnum("previous_source"),
   previousNote: text("previous_note"),

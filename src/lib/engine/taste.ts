@@ -19,6 +19,15 @@ export const MIN_SWIPES = 10;
 export const FULL_AT = 40;
 export const L2 = 1;
 
+/**
+ * Features the colour score already judges (hue relationships between pieces). Taste doesn't
+ * learn them, so a tonal look isn't rewarded once by colour harmony and again by taste.
+ * Colour *preferences* the harmony score doesn't cover (muted vs saturated, warm vs cool,
+ * light vs dark, neutral share, contrast) stay. Swipes keep the full vector: nothing is lost.
+ */
+export const HARMONY_FEATURES: ReadonlySet<FeatureKey> = new Set<FeatureKey>(["tonal", "complementary", "monochrome"]);
+const LEARNED = FEATURES.map((f) => !HARMONY_FEATURES.has(f.key));
+
 const sigmoid = (x: number) => 1 / (1 + Math.exp(-x));
 const dot = (a: number[], b: number[]) => a.reduce((s, v, i) => s + v * (b[i] ?? 0), 0);
 
@@ -52,7 +61,7 @@ function solve(A: number[][], b: number[]): number[] {
 export function fitTaste(swipes: Swipe[], l2 = L2): TasteModel {
   const valid = swipes.filter((s) => s.winner.length === FEATURE_COUNT && s.loser.length === FEATURE_COUNT);
   if (!valid.length) return emptyModel();
-  const diffs = valid.map((s) => s.winner.map((v, i) => v - s.loser[i]!));
+  const diffs = valid.map((s) => s.winner.map((v, i) => (LEARNED[i] ? v - s.loser[i]! : 0)));
   const n = FEATURE_COUNT;
   let w = Array(n).fill(0);
   for (let iter = 0; iter < 25; iter++) {

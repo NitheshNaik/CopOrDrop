@@ -10,6 +10,7 @@ import { selectClass } from "@/components/closet/field";
 import type { CouncilMerge } from "@/lib/council/merge";
 import { COUNCIL_PROVIDERS, COUNCIL_VERDICTS, PROVIDER_LABELS, VERDICT_LABELS, type CouncilProvider, type CouncilVerdict } from "@/lib/council/vocab";
 import { cn } from "@/lib/utils";
+import { CATEGORIES, CATEGORY_LABELS, OCCASION_BANDS, OCCASION_LABELS, type Category, type OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { STYLE_WEIGHT_KEYS, STYLE_WEIGHT_LABELS, type StyleWeightKey } from "@/lib/wear/vocab";
 
 export interface ReviewView {
@@ -34,6 +35,16 @@ export interface RuleView {
   after: number;
   appliedAt: string;
   revertedAt: string | null;
+  scoped: boolean;
+  scopeCategory: Category | null;
+  scopeOccasion: OccasionBand | null;
+}
+
+/** "kurta looks for festive day", "all looks for weddings", "the whole closet" (older rules). */
+function scopeText(r: Pick<RuleView, "scoped" | "scopeCategory" | "scopeOccasion">): string {
+  if (!r.scoped) return "every look (older rule)";
+  const what = r.scopeCategory ? `${CATEGORY_LABELS[r.scopeCategory].toLowerCase()} looks` : "all looks";
+  return r.scopeOccasion ? `${what} for ${OCCASION_LABELS[r.scopeOccasion].toLowerCase()}` : what;
 }
 
 interface Packet {
@@ -82,8 +93,10 @@ export function CouncilPanel({
   rules,
   weights,
   hasProfile,
+  candidateCategory,
 }: {
   candidateId: string;
+  candidateCategory: Category;
   reviews: ReviewView[];
   merge: CouncilMerge;
   choice: { mode: string; reviewId: string | null; verdict: CouncilVerdict | null } | null;
@@ -115,9 +128,9 @@ export function CouncilPanel({
       <Step
         n={4}
         title="Promote to a rule"
-        note="Turn an insight you agree with into a small change to how outfits are scored. Nothing changes until you apply it, and you can undo it."
+        note="Turn an insight you agree with into a small scoring change for the looks it’s about, not your whole closet. Nothing changes until you apply it, and you can undo it."
       >
-        <RuleForm candidateId={candidateId} merge={merge} reviews={counted} weights={weights} onChange={() => router.refresh()} />
+        <RuleForm candidateId={candidateId} defaultCategory={candidateCategory} merge={merge} reviews={counted} weights={weights} onChange={() => router.refresh()} />
         {rules.length > 0 && <RuleList rules={rules} onChange={() => router.refresh()} />}
       </Step>
     </div>
@@ -520,12 +533,14 @@ const DELTAS = [-0.1, -0.05, 0.05, 0.1] as const;
 
 function RuleForm({
   candidateId,
+  defaultCategory,
   merge,
   reviews,
   weights,
   onChange,
 }: {
   candidateId: string;
+  defaultCategory: Category;
   merge: CouncilMerge;
   reviews: ReviewView[];
   weights: Record<StyleWeightKey, number>;
@@ -535,6 +550,9 @@ function RuleForm({
   const [insight, setInsight] = useState("");
   const [key, setKey] = useState<StyleWeightKey>("color");
   const [delta, setDelta] = useState<number>(0.05);
+  const [category, setCategory] = useState<Category | "">(defaultCategory);
+  const [occasion, setOccasion] = useState<OccasionBand | "">("");
+  const scope = scopeText({ scoped: true, scopeCategory: category || null, scopeOccasion: occasion || null });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const before = weights[key];
@@ -542,9 +560,17 @@ function RuleForm({
 
   async function apply() {
     if (!insight.trim()) return setError("Say what the insight is.");
-    if (!window.confirm(`Change “${STYLE_WEIGHT_LABELS[key]}” from ${before.toFixed(2)} to ${after.toFixed(2)}? You can undo it.`)) return;
+    if (!category && !occasion) return setError("Choose which looks it applies to.");
+    if (!window.confirm(`Change “${STYLE_WEIGHT_LABELS[key]}” from ${before.toFixed(2)} to ${after.toFixed(2)} for ${scope}? You can undo it.`)) return;
     setBusy(true);
-    const r = await send("/api/council/rules", "POST", { candidate_id: candidateId, insight: insight.trim(), weight_key: key, delta });
+    const r = await send("/api/council/rules", "POST", {
+      candidate_id: candidateId,
+      insight: insight.trim(),
+      weight_key: key,
+      delta,
+      scope_category: category || null,
+      scope_occasion: occasion || null,
+    });
     setBusy(false);
     if (!r.ok) return setError(firstError(r.data));
     setError(null);
@@ -580,7 +606,7 @@ function RuleForm({
           autoComplete="off"
           maxLength={300}
           value={insight}
-          placeholder="e.g. Colour harmony matters more to me than rotation…"
+          placeholder="e.g. Fabric drape matters more than colour in my festive kurtas…"
           onChange={(e) => setInsight(e.target.value)}
           aria-invalid={Boolean(error)}
           aria-describedby={error ? "rule-error" : undefined}
@@ -600,6 +626,44 @@ function RuleForm({
           </select>
         </div>
         <div className="grid gap-1.5">
+          <label htmlFor="rule-category" className="text-sm font-medium">
+            For looks with
+          </label>
+          <select
+            id="rule-category"
+            name="scope_category"
+            className={cn(selectClass, "w-44")}
+            value={category}
+            onChange={(e) => setCategory(e.target.value as Category | "")}
+          >
+            <option value="">Any garment</option>
+            {CATEGORIES.map((c) => (
+              <option key={c} value={c}>
+                {CATEGORY_LABELS[c]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="grid gap-1.5">
+          <label htmlFor="rule-occasion" className="text-sm font-medium">
+            Occasion
+          </label>
+          <select
+            id="rule-occasion"
+            name="scope_occasion"
+            className={cn(selectClass, "w-44")}
+            value={occasion}
+            onChange={(e) => setOccasion(e.target.value as OccasionBand | "")}
+          >
+            <option value="">Any occasion</option>
+            {OCCASION_BANDS.map((o) => (
+              <option key={o} value={o}>
+                {OCCASION_LABELS[o]}
+              </option>
+            ))}
+          </select>
+        </div>
+        <div className="grid gap-1.5">
           <label htmlFor="rule-delta" className="text-sm font-medium">
             By
           </label>
@@ -613,8 +677,9 @@ function RuleForm({
         </div>
         <p className="pb-2 text-sm tabular-nums" aria-live="polite">
           {STYLE_WEIGHT_LABELS[key]}: {before.toFixed(2)} → <strong>{after.toFixed(2)}</strong>
+          <span className="block text-xs text-muted-foreground">for {scope}</span>
         </p>
-        <Button type="button" onClick={apply} disabled={busy || after === before}>
+        <Button type="button" onClick={apply} disabled={busy || after === before || (!category && !occasion)}>
           {busy ? "Applying…" : "Apply rule"}
         </Button>
       </div>
@@ -641,16 +706,10 @@ function RuleList({ rules, onChange }: { rules: RuleView[]; onChange: () => void
           <span className={cn("grid gap-0.5", r.revertedAt && "text-muted-foreground line-through")}>
             <span className="text-pretty">{r.insight}</span>
             <span className="text-xs text-muted-foreground tabular-nums">
-              {STYLE_WEIGHT_LABELS[r.weightKey as StyleWeightKey] ?? r.weightKey}: {r.before.toFixed(2)} → {r.after.toFixed(2)}
+              {STYLE_WEIGHT_LABELS[r.weightKey as StyleWeightKey] ?? r.weightKey}: {r.before.toFixed(2)} → {r.after.toFixed(2)} for {scopeText(r)}
             </span>
           </span>
           <span className="flex gap-1">
-            <Button asChild variant="ghost" size="sm">
-              <a href={`/api/council/rules/${r.id}/fixture`} download>
-                <Download aria-hidden />
-                Test file
-              </a>
-            </Button>
             {!r.revertedAt && (
               <Button type="button" variant="outline" size="sm" onClick={() => undo(r.id)}>
                 <Undo2 aria-hidden />

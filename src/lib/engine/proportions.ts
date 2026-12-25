@@ -128,6 +128,18 @@ export function fitScore(checks: EaseCheck[]): number | null {
   return Math.round((0.6 * Math.min(...per) + 0.4 * mean) * 100) / 100;
 }
 
+/** Fit score assumed when nothing is known: wearable, not proven. */
+export const NEUTRAL_FIT = 0.7;
+/** How much a fit score is trusted, by measurement confidence (null = not computed: trust it). */
+export const FIT_TRUST = { high: 1, medium: 0.75, low: 0.5 } as const;
+
+/** Blend a fit score toward neutral by how complete the garment's measurements are. */
+export function trustedFit(score: number | null, confidence: "low" | "medium" | "high" | null | undefined): number | null {
+  if (score === null) return null;
+  const t = confidence ? FIT_TRUST[confidence] : 1;
+  return Math.round((t * score + (1 - t) * NEUTRAL_FIT) * 100) / 100;
+}
+
 export interface TailoringSuggestion {
   itemId: string;
   dim: EaseDim;

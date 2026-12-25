@@ -57,6 +57,13 @@
       "when": 1798197954916,
       "tag": "0007_drop_nehru_jacket",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1798204345540,
+      "tag": "0008_scoped_council_rules",
+      "breakpoints": true
     }
   ]
 }

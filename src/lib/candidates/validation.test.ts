@@ -50,7 +50,7 @@ describe("council inputs", () => {
   });
 
   it("rules: only small changes to known settings", () => {
-    const base = { candidate_id: ID, insight: "Colour matters more for me", weight_key: "color" };
+    const base = { candidate_id: ID, insight: "Colour matters more for me", weight_key: "color", scope_category: "kurta" };
     expect(ruleSchema.safeParse({ ...base, delta: 0.05 }).success).toBe(true);
     expect(ruleSchema.safeParse({ ...base, delta: 0.5 }).success).toBe(false);
     expect(ruleSchema.safeParse({ ...base, weight_key: "price", delta: 0.05 }).success).toBe(false);

@@ -71,6 +71,14 @@ Build a **local-first, uncompromised personal digital wardrobe and styling syste
 - Treat weather as a **soft score boost/penalty** by default, with an explicit **"Ignore weather (event/indoor AC)"** toggle.
 - **Proof-of-wear priority:** Surface real-world wear logs (`kept`, `swapped_top`, `changed_shoes`) and 30-day wear-test status for new purchases over purely simulated combinations.
 
+### E2. Scoring Invariants
+- **Score = quality, not rotation:** the outfit score is colour, weather, fit, wear history, taste and reference. Rotation (days since worn) only nudges list order (`ROTATION_POINTS`), never the score.
+- **Untagged pieces are everyday wear:** no occasion set ⇒ usable for `daily_errand` and `casual_hangout` only (`UNTAGGED_OCCASIONS` in `src/lib/engine/look.ts`).
+- **One definition of a look:** `src/lib/engine/look.ts` holds the hard look rules shared by the solver (what it recommends) and the gap/candidate engines (what `outfit_delta` counts). Never add a rule to one side only.
+- **Fit trust follows `fit_confidence`:** partial measurements pull fit toward neutral (`trustedFit`) and lower verdict confidence.
+- **Council rules are scoped:** a promoted rule changes one weight only for looks with its category and/or occasion; it never changes global `style_weights`.
+- **Calibration:** the Outfits page checks scores against door swaps (`src/lib/engine/calibration.ts`); wear history is excluded there so it can't grade itself.
+
 ### F. Reference Board & Pre-Purchase Sandbox
 - **Reference outfits (`style_references`):** Extract a `style_signature` (slots, CIELAB palette roles, contrast, visual weight, vibe tags) to match against the user's closet and surface **"Gap to replicate"**. Never let 1–2 pinned references override hard weather/proportion rules.
 - **Pre-purchase check (`candidate_checks`):** Strictly non-destructive (must never mutate `wardrobe_items` or `wear_logs`). Compute deterministic `suitability_pct`, `outfit_delta` (`+N` new outfits), `rescued_item_ids`, `duplicate_of_id`, and **Before/After Capsule Diff** before generating narratives or council packets. Support one-click **"Move to Closet"** or **"Pass"**.

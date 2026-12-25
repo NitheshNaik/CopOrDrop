@@ -77,6 +77,7 @@ export async function loggedWears(): Promise<LoggedWear[]> {
       id: wearLogs.id,
       wornOn: wearLogs.wornOn,
       outcome: wearLogs.outcome,
+      occasion: wearLogs.occasion,
       itemId: wearLogItems.itemId,
       slot: wearLogItems.slot,
       fitFeedback: wearLogItems.fitFeedback,
@@ -89,7 +90,7 @@ export async function loggedWears(): Promise<LoggedWear[]> {
   for (const r of rows) {
     let log = byLog.get(r.id);
     if (!log) {
-      log = { wornOn: r.wornOn.toISOString(), outcome: r.outcome, items: [] };
+      log = { wornOn: r.wornOn.toISOString(), outcome: r.outcome, occasion: r.occasion, items: [] };
       byLog.set(r.id, log);
     }
     log.items.push({ itemId: r.itemId, slot: r.slot, fitFeedback: r.fitFeedback, rejected: r.rejected });

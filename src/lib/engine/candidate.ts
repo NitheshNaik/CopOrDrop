@@ -5,7 +5,7 @@ import { OCCASION_BANDS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { buyOptions, dyeOptions, optionValue, rankOptions, tailorOptions, type InvestOption } from "./alterations";
 import { colorHarmony } from "./color";
 import { gapContext, looksWith, similarOwned, type GapContext } from "./gaps";
-import { easeChecks, fitScore, tailoringSuggestions, type EaseCheck, type TailoringSuggestion } from "./proportions";
+import { easeChecks, fitScore, tailoringSuggestions, trustedFit, type EaseCheck, type TailoringSuggestion } from "./proportions";
 import { piecesFromItems, styleFeatures } from "./style-features";
 import { tasteScore, type TasteModel } from "./taste";
 import type { BodyMeasurements, EngineItem } from "./types";
@@ -13,14 +13,26 @@ import type { BodyMeasurements, EngineItem } from "./types";
 export const CANDIDATE_ID = "candidate";
 
 /** Sub-score weights; taste is further scaled by how much has been learned. */
-export const SUITABILITY_WEIGHTS = { color: 0.25, ease: 0.3, taste: 0.15, gain: 0.3 } as const;
+// Gain is deliberately the smallest part: outfit counts multiply (one neutral shoe "adds" a look per
+// valid pair), so letting them dominate would make almost every basic look like a good buy.
+export const SUITABILITY_WEIGHTS = { color: 0.3, ease: 0.35, taste: 0.15, gain: 0.2 } as const;
 export const DUPLICATE_PENALTY = 15;
 /** Fit below this is a hard stop: no amount of colour or outfit gain makes it a buy. */
 export const POOR_FIT = 40;
 /** Where a poor fit caps suitability (inside the "pass" band). */
 export const POOR_FIT_CAP = 45;
-/** Value (in "new look" units, see alterations.VALUE) at which outfit gain reaches ~63/100. */
+/**
+ * Value (in "new look" units, see alterations.VALUE) at which outfit gain reaches ~63/100, for a
+ * small closet. It grows with the closet: +20 looks matters a lot to a closet of 10 looks and
+ * little to one of 300.
+ */
 export const GAIN_SCALE = 8;
+/** Share of the closet's current looks that counts as one GAIN_SCALE for a larger closet. */
+export const GAIN_SCALE_SHARE = 0.25;
+
+export function gainScale(looksBefore: number): number {
+  return Math.max(GAIN_SCALE, GAIN_SCALE_SHARE * looksBefore);
+}
 /** Looks used to judge colour and taste: the best few the piece would actually be worn in. */
 const SAMPLE_LOOKS = 5;
 
@@ -41,7 +53,7 @@ export interface CapsuleDiff {
   itemsAfter: number;
   looksBefore: number;
   looksAfter: number;
-  /** New complete outfits (never negative: adding a piece can't remove a look). */
+  /** New complete outfits. Adding a piece can't remove a look, so this is never negative. */
   outfitDelta: number;
   byOccasion: Record<OccasionBand, { before: number; after: number }>;
   rainReadyBefore: number;
@@ -136,17 +148,17 @@ export function evaluateCandidate(input: CandidateInput): CandidateEvaluation {
   const closesGaps = before.gaps.filter((g) => !afterGapKeys.has(g.key)).map((g) => ({ key: g.key, text: g.text, functional: g.functional }));
   const duplicate = similarOwned(before.items, cand);
   const byOccasion = Object.fromEntries(
-    OCCASION_BANDS.map((o) => [o, { before: before.coverage.looks[o], after: Math.max(before.coverage.looks[o], after.coverage.looks[o]) }]),
+    OCCASION_BANDS.map((o) => [o, { before: before.coverage.looks[o], after: after.coverage.looks[o] }]),
   ) as CapsuleDiff["byOccasion"];
   const diff: CapsuleDiff = {
     itemsBefore: input.items.length,
     itemsAfter: input.items.length + 1,
     looksBefore: before.coverage.totalLooks,
-    looksAfter: Math.max(before.coverage.totalLooks, after.coverage.totalLooks),
-    outfitDelta: Math.max(0, after.coverage.totalLooks - before.coverage.totalLooks),
+    looksAfter: after.coverage.totalLooks,
+    outfitDelta: after.coverage.totalLooks - before.coverage.totalLooks,
     byOccasion,
     rainReadyBefore: rainTotal(before),
-    rainReadyAfter: Math.max(rainTotal(before), rainTotal(after)),
+    rainReadyAfter: rainTotal(after),
     finishes: finishing ? w.total : 0,
     rescuedItemIds,
     duplicateOfId: duplicate?.id ?? null,
@@ -163,6 +175,8 @@ export function evaluateCandidate(input: CandidateInput): CandidateEvaluation {
   else caveats.push("It doesn’t complete any outfit with what you own, so colour fit can’t be judged");
 
   let ease: number | null = null;
+  /** Ease as measured, before trust weighting: a measured tight dimension is real evidence. */
+  let rawEase: number | null = null;
   let checks: EaseCheck[] = [];
   let tailoring: TailoringSuggestion[] = [];
   if (!body) caveats.push("No body measurements: fit not checked");
@@ -171,7 +185,12 @@ export function evaluateCandidate(input: CandidateInput): CandidateEvaluation {
     tailoring = tailoringSuggestions(cand, checks);
     const fs = fitScore(checks);
     if (fs === null) caveats.push("No garment measurements: fit not checked");
-    else ease = round(fs * 100);
+    else {
+      rawEase = round(fs * 100);
+      ease = round(trustedFit(fs, cand.fitConfidence)! * 100);
+      if (cand.fitConfidence === "low") caveats.push("Only a few of its measurements are known: treat the fit as a rough guide");
+      else if (cand.fitConfidence === "medium") caveats.push("Some measurements or fabric details are missing: fit is a partial check");
+    }
   }
 
   const strength = input.taste?.strength ?? 0;
@@ -183,7 +202,7 @@ export function evaluateCandidate(input: CandidateInput): CandidateEvaluation {
   }
 
   const value = optionValue({ newLooks: diff.outfitDelta, finishes: diff.finishes, rescued: rescuedItemIds, closes: closesGaps.map((g) => g.key), improvedLooks: 0, fitGain: null }, before);
-  const gain = round((1 - Math.exp(-value / GAIN_SCALE)) * 100);
+  const gain = round((1 - Math.exp(-value / gainScale(before.coverage.totalLooks))) * 100);
 
   // ---- Suitability ----
   const parts: [number | null, number][] = [
@@ -204,7 +223,7 @@ export function evaluateCandidate(input: CandidateInput): CandidateEvaluation {
     suitability -= DUPLICATE_PENALTY;
     caveats.push(`Very close to your ${duplicate.name}`);
   }
-  if (ease !== null && ease < POOR_FIT) {
+  if (rawEase !== null && rawEase < POOR_FIT) {
     suitability = Math.min(suitability, POOR_FIT_CAP);
     const off = checks.filter((c) => c.status !== "ok");
     const tight = off.filter((c) => c.status === "tight").map((c) => c.dim);
@@ -216,11 +235,14 @@ export function evaluateCandidate(input: CandidateInput): CandidateEvaluation {
   }
   const suitabilityPct = Math.max(0, Math.min(100, round(suitability)));
 
-  // Fewer inputs → less confidence. Missing fit matters most: it's the costly mistake.
+  // Fewer or weaker inputs → less confidence. Fit matters most: it's the costly mistake, and a
+  // fit read from two of five measurements is not the same as a fully measured one.
   let missing = 0;
   if (ease === null) missing += 1;
+  else if (cand.fitConfidence === "low") missing += 1;
+  else if (cand.fitConfidence === "medium") missing += 0.5;
   if (color === null) missing += 1;
-  const confidence: Confidence = missing === 0 ? "high" : missing === 1 ? "medium" : "low";
+  const confidence: Confidence = missing === 0 ? "high" : missing <= 1 ? "medium" : "low";
 
   // ---- Alternatives ----
   const dismissed = input.dismissed ?? new Set<string>();

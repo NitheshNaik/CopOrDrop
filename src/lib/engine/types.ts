@@ -25,6 +25,11 @@ export interface EngineItem {
   wearTestStatus: WearTestStatus;
   tailoringNote: string | null;
   imagePath: string | null;
+  /**
+   * How complete the garment's measurements and fabric are (wardrobe/fit-confidence.ts).
+   * Low confidence pulls the fit judgement toward neutral instead of trusting partial numbers.
+   */
+  fitConfidence?: "low" | "medium" | "high" | null;
 }
 
 export interface BodyMeasurements {
@@ -44,6 +49,8 @@ export interface BodyMeasurements {
 export interface LoggedWear {
   wornOn: string;
   outcome: WearOutcome;
+  /** Occasion the look was worn for, when it was logged. */
+  occasion?: OccasionBand | null;
   /** Worn pieces, plus any suggested piece swapped out at the door (rejected: true). */
   items: { itemId: string; slot: Slot; fitFeedback: FitFeedback | null; rejected?: boolean }[];
 }
@@ -61,6 +68,7 @@ export interface ItemRowLike {
   garmentSpecs: {
     measurements_cm?: Record<string, number>;
     fabric?: { primary?: string | null; weight_tier?: string | null; stretch?: string | null; drape?: string | null };
+    fit_confidence?: "low" | "medium" | "high" | null;
   };
   wearCount: number;
   lastWornAt: Date | string | null;
@@ -92,5 +100,6 @@ export function toEngineItem(row: ItemRowLike): EngineItem {
     wearTestStatus: row.wearTestStatus,
     tailoringNote: row.tailoringNote,
     imagePath: row.cutoutImagePath ?? row.originalImagePath ?? null,
+    fitConfidence: row.garmentSpecs.fit_confidence ?? null,
   };
 }

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { CATEGORIES, OCCASION_BANDS } from "@/lib/wardrobe/taxonomy";
 import { STYLE_WEIGHT_KEYS } from "@/lib/wear/vocab";
 import { COUNCIL_PROVIDERS, COUNCIL_VERDICTS, MAX_REPLY_CHARS } from "./vocab";
 
@@ -26,4 +27,9 @@ export const ruleSchema = z.strictObject({
   insight: z.string().trim().min(3, "Say what the insight is").max(300),
   weight_key: z.enum(STYLE_WEIGHT_KEYS, { error: "Choose what it should change" }),
   delta: z.number().refine((d) => (RULE_DELTAS as readonly number[]).includes(d), "Choose a small change: ±0.05 or ±0.1"),
+  scope_category: z.enum(CATEGORIES).nullable().default(null),
+  scope_occasion: z.enum(OCCASION_BANDS).nullable().default(null),
+}).refine((r) => r.scope_category || r.scope_occasion, {
+  message: "Choose which looks it applies to: a kind of garment, an occasion, or both",
+  path: ["scope_category"],
 });

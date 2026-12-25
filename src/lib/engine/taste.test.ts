@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { FEATURE_COUNT, FEATURES } from "./style-features";
-import { emptyModel, explainTaste, fitTaste, tasteReason, tasteScore, tasteStrength, type Swipe } from "./taste";
+import { emptyModel, explainTaste, fitTaste, HARMONY_FEATURES, tasteReason, tasteScore, tasteStrength, type Swipe } from "./taste";
 
 const idx = (k: string) => FEATURES.findIndex((f) => f.key === k);
 const vec = (over: Record<string, number>) => {
@@ -62,5 +62,25 @@ describe("taste reason for one look", () => {
     expect(tasteReason(m, vec({ neutral_share: 1, contrast: 0.5 }))).toEqual({ tone: "plus", text: "Matches your taste for mostly neutral palettes" });
     expect(tasteReason(m, vec({ neutral_share: 0.5, contrast: 1 }))).toEqual({ tone: "minus", text: "You usually pick soft, low contrast" });
     expect(tasteReason(emptyModel(), vec({}))).toBeNull();
+  });
+});
+
+describe("no double counting with colour harmony", () => {
+  it("never learns the hue-relationship features the colour score already judges", () => {
+    const idx = FEATURES.map((f, i) => [f.key, i] as const).filter(([k]) => HARMONY_FEATURES.has(k)).map(([, i]) => i);
+    expect(idx.length).toBe(3);
+    // Every swipe picks the tonal look: the model still learns nothing from it.
+    const tonalWins = Array.from({ length: 30 }, () => {
+      const winner = FEATURES.map(() => 0.5);
+      const loser = FEATURES.map(() => 0.5);
+      for (const i of idx) {
+        winner[i] = 1;
+        loser[i] = 0;
+      }
+      return { winner, loser };
+    });
+    const m = fitTaste(tonalWins);
+    for (const i of idx) expect(m.weights[i]).toBe(0);
+    expect(explainTaste(m)).toEqual([]);
   });
 });

@@ -50,7 +50,7 @@ export function narrate(r: Omit<InvestReport, "narrative">): Narrative {
   }
   r.top.forEach((o, i) => lines.push(`${i + 1}. ${whyLine(o, gapOf)}`));
   if (r.coverage.untagged) {
-    lines.push(`${plural(r.coverage.untagged, "piece has", "pieces have")} no occasion set, so ${r.coverage.untagged === 1 ? "it counts" : "they count"} everywhere; tagging makes this report sharper.`);
+    lines.push(`${plural(r.coverage.untagged, "piece has", "pieces have")} no occasion set, so ${r.coverage.untagged === 1 ? "it only counts" : "they only count"} for errands and casual hangouts; tagging makes this report sharper.`);
   }
   return { headline, lines };
 }

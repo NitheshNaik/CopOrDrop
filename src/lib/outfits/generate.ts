@@ -8,6 +8,7 @@ import { EVENING_COOLS, summarize, type WeatherSummary } from "@/lib/engine/weat
 import { resolveWeights } from "@/lib/engine/weights";
 import { ghostsFor, type GhostView } from "@/lib/invest/ghosts";
 import { listDismissals } from "@/lib/invest/store";
+import { activeScopedRules } from "@/lib/council/store";
 import { effectiveSignature } from "@/lib/references/store";
 import { tasteState, type TasteState } from "@/lib/taste/store";
 import { getProfile, toBodyMeasurements } from "@/lib/profile/store";
@@ -95,7 +96,7 @@ function view(o: ScoredOutfit, stretch: boolean): OutfitView {
 
 export async function generateOutfits(req: GenerateRequest, now = new Date()): Promise<GenerateResult> {
   const db = getDb();
-  const [rows, profile, weightRows, logs, dismissals, refs, taste] = await Promise.all([
+  const [rows, profile, weightRows, logs, dismissals, refs, taste, scopedRules] = await Promise.all([
     db.select().from(wardrobeItems).where(isNull(wardrobeItems.deletedAt)),
     getProfile(),
     db.select({ key: styleWeights.key, value: styleWeights.value }).from(styleWeights),
@@ -103,6 +104,7 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
     listDismissals(),
     db.select().from(styleReferences),
     tasteState().catch((): TasteState | null => null),
+    activeScopedRules(),
   ]);
   const usableRefs = refs.filter((r) => effectiveSignature(r));
   const chosen = req.inspiredBy ? usableRefs.find((r) => r.id === req.inspiredBy) : undefined;
@@ -120,6 +122,7 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
     body,
     proof: buildProofIndex(logs),
     weights: resolveWeights(weightRows),
+    scopedRules,
     locks: req.locks,
     now,
     taste: taste && taste.strength > 0 ? { model: taste.model, strength: taste.strength } : null,

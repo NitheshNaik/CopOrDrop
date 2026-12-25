@@ -129,6 +129,7 @@ export default async function CheckDetailPage({
           ) : (
             <CouncilPanel
               candidateId={c.id}
+              candidateCategory={c.category}
               hasProfile={view.hasProfile}
               reviews={view.reviews.map((r) => ({
                 id: r.id,
@@ -153,6 +154,9 @@ export default async function CheckDetailPage({
                 after: r.after,
                 appliedAt: r.appliedAt.toISOString(),
                 revertedAt: r.revertedAt?.toISOString() ?? null,
+                scoped: r.scoped,
+                scopeCategory: r.scopeCategory,
+                scopeOccasion: r.scopeOccasion,
               }))}
               weights={resolveWeights(weightRows)}
             />

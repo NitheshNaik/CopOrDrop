@@ -2,21 +2,20 @@
 // orphaned (in no look at all) and what a virtual staple would unlock if it were added.
 import { OCCASION_BANDS, OCCASION_LABELS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
 import type { Slot } from "@/lib/wear/vocab";
-import { colorHarmony, isNeutral, type Lab } from "./color";
-import { formality, maxStatementPieces, pairingPenalty, pairingRejection, slotBlockedReason, STATEMENT_WEIGHTS } from "./slots";
+import { isNeutral, type Lab } from "./color";
+import { COLOR_OK, LookChecker, usableFor, type FailCause } from "./look";
+import { formality, pairingRejection } from "./slots";
 import type { Staple } from "./staples";
 import type { EngineItem } from "./types";
 import { rainSensitiveShoe } from "./weather";
 
-/** Colour harmony below this reads as a clash, so the look doesn't count. */
-export const COLOR_OK = 0.5;
 /** CIE76 distance under which two same-category pieces count as "the same colour". */
 export const SIMILAR_DELTA_E = 15;
 const EVERYDAY: OccasionBand[] = ["daily_errand", "casual_hangout"];
 const ALWAYS_FUNCTIONAL = new Set<OccasionBand>(["daily_errand", "casual_hangout", "work_smart"]);
 
+export { COLOR_OK, usableFor, type FailCause };
 export type CoreSlot = "top" | "bottom" | "shoes";
-export type FailCause = "no_partner" | "pairing" | "statement" | "formality" | "colour";
 
 export interface Orphan {
   id: string;
@@ -37,51 +36,13 @@ export interface Coverage {
   /** Looks each piece is part of; for layers and dupattas, the looks they can finish. */
   usage: Record<string, number>;
   orphans: Orphan[];
-  /** Pieces with no occasion set: they're counted for every occasion. */
+  /** Pieces with no occasion set: they count as everyday wear only (see look.ts). */
   untagged: number;
 }
 
-export function usableFor(item: EngineItem, occasion: OccasionBand): boolean {
-  if (!item.slot || item.wearTestStatus === "archived") return false;
-  return item.occasionBands.length === 0 || item.occasionBands.includes(occasion);
-}
-
 const dominant = (i: EngineItem): Lab | null => i.colors.find((c) => c.role === "dominant")?.lab ?? i.colors[0]?.lab ?? null;
-const statements = (...xs: (EngineItem | undefined)[]) => xs.filter((x) => x?.visualWeight && STATEMENT_WEIGHTS.has(x.visualWeight)).length;
-
-/** Shared caches so repeated checks of the same pair stay cheap. */
-class Checker {
-  private colour = new Map<string, number>();
-  harmony(pieces: [Slot, EngineItem][]): number {
-    const key = pieces.map(([s, p]) => `${s}:${p.id}`).join("|");
-    let v = this.colour.get(key);
-    if (v === undefined) {
-      v = colorHarmony(pieces.map(([slot, p]) => ({ slot, name: p.name, colors: p.colors }))).score;
-      this.colour.set(key, v);
-    }
-    return v;
-  }
-  /** Why top + bottom fail on their own, or null. */
-  pair(top: EngineItem, bottom: EngineItem, occasion: OccasionBand): FailCause | null {
-    if (statements(top, bottom) > maxStatementPieces(occasion)) return "statement";
-    if (pairingRejection({ top, bottom })) return "pairing";
-    if (this.harmony([["top", top], ["bottom", bottom]]) < COLOR_OK) return "colour";
-    return null;
-  }
-  /** Why the shoes fail with an already-valid pair, or null. */
-  shoes(top: EngineItem, bottom: EngineItem, shoes: EngineItem, occasion: OccasionBand): FailCause | null {
-    if (statements(top, bottom, shoes) > maxStatementPieces(occasion)) return "statement";
-    if (pairingPenalty({ top, bottom, shoes })) return "formality";
-    return null;
-  }
-  /** Can this layer or dupatta finish the look? */
-  finishes(extra: EngineItem, top: EngineItem, bottom: EngineItem, occasion: OccasionBand): boolean {
-    const slot = extra.slot!;
-    if (slotBlockedReason(slot, { topCategory: top.category, shoeSubCategory: null, occasion })) return false;
-    if (statements(top, bottom, extra) > maxStatementPieces(occasion)) return false;
-    return this.harmony([["top", top], ["bottom", bottom], [slot, extra]]) >= COLOR_OK;
-  }
-}
+/** Shared look rules (see look.ts). */
+class Checker extends LookChecker {}
 
 const rainSafe = (bottom: EngineItem, shoes: EngineItem) => !rainSensitiveShoe(shoes) && bottom.subCategory !== "palazzo";
 const zeroes = () => Object.fromEntries(OCCASION_BANDS.map((o) => [o, 0])) as Record<OccasionBand, number>;
