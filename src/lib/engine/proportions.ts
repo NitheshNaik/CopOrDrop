@@ -43,12 +43,13 @@ export function styleTips(r: Ratios): StyleTip[] {
   if (r.legToHeightRatio !== null) {
     if (r.legToHeightRatio <= 0.43) {
       tips.push({ topic: "rise", text: "Mid-to-high rises lengthen the leg line." });
-      tips.push({ topic: "length", text: "Tops ending at the hip and kurtas at or above the knee keep proportions; tonal shoes extend the leg." });
+      tips.push({ topic: "length", text: "Tops ending at the hip keep proportions, so short kurtas are your easy pick; a long kurta works best ending just above the knee. Tonal shoes extend the leg." });
     } else if (r.legToHeightRatio >= 0.47) {
       tips.push({ topic: "rise", text: "Low-to-mid rises work well with your leg length." });
-      tips.push({ topic: "length", text: "Long kurtas and longer tops suit you; contrast at the waist breaks the line nicely." });
+      tips.push({ topic: "length", text: "Long kurtas and longer tops suit you, and a short kurta needs a contrasting bottom to break the leg line." });
     } else {
-      tips.push({ topic: "rise", text: "Mid rises are the easy default; both short and long kurtas work." });
+      tips.push({ topic: "rise", text: "Mid rises are the easy default." });
+      tips.push({ topic: "length", text: "Short and long kurtas both work; pick short for everyday looks and long for festive ones." });
     }
   }
   if (r.chestToWaistDelta !== null) {

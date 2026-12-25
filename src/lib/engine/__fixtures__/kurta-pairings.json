@@ -1,0 +1,18 @@
+{
+  "_note": "Kurta length x bottom x occasion -> pairingBonus points. 0 means no bonus.",
+  "cases": [
+    { "kurta": "short_kurta", "bottom": "pants", "occasion": "daily_errand", "points": 4 },
+    { "kurta": "short_kurta", "bottom": "pants", "occasion": "casual_hangout", "points": 4 },
+    { "kurta": "short_kurta", "bottom": "pants", "occasion": "work_smart", "points": 4 },
+    { "kurta": "short_kurta", "bottom": "pants", "occasion": "festive_day", "points": 0 },
+    { "kurta": "short_kurta", "bottom": "ethnic_bottom", "occasion": "casual_hangout", "points": 0 },
+    { "kurta": "short_kurta", "bottom": "ethnic_bottom", "occasion": "wedding_evening", "points": 0 },
+    { "kurta": "long_kurta", "bottom": "ethnic_bottom", "occasion": "festive_day", "points": 4 },
+    { "kurta": "long_kurta", "bottom": "ethnic_bottom", "occasion": "wedding_evening", "points": 4 },
+    { "kurta": "long_kurta", "bottom": "ethnic_bottom", "occasion": "casual_hangout", "points": 0 },
+    { "kurta": "long_kurta", "bottom": "pants", "occasion": "casual_hangout", "points": 0 },
+    { "kurta": "long_kurta", "bottom": "pants", "occasion": "festive_day", "points": 0 },
+    { "kurta": null, "bottom": "pants", "occasion": "casual_hangout", "points": 0 },
+    { "kurta": null, "bottom": "ethnic_bottom", "occasion": "festive_day", "points": 0 }
+  ]
+}

@@ -52,7 +52,7 @@ export function slotBlockedReason(slot: Slot, ctx: SlotContext): string | null {
 }
 
 export interface PairingPieces {
-  top?: { category: Category } | null;
+  top?: { category: Category; subCategory?: string | null } | null;
   bottom?: { category: Category; subCategory: string | null } | null;
   shoes?: { subCategory: string | null; craftOrigin?: string | null; name?: string } | null;
 }
@@ -107,6 +107,26 @@ export function pairingPenalty(p: PairingPieces): { points: number; reason: stri
     const low = shoe - Math.min(...clothes);
     if (gap >= 2) return { points: 5, reason: "The shoes are dressier than the rest of the outfit" };
     if (low <= -2) return { points: 5, reason: "The shoes are more casual than the rest of the outfit" };
+  }
+  return null;
+}
+
+/** Everyday bands where a short kurta over Western trousers is the easy Indo-Western look. */
+const EVERYDAY: ReadonlySet<OccasionBand> = new Set(["daily_errand", "casual_hangout", "work_smart"]);
+
+/**
+ * Soft pairing bonuses in score points, by kurta length and occasion.
+ * A short kurta (hip or mid-thigh) sits well over jeans and chinos day to day;
+ * a long kurta (knee or below) is the festive line over pyjamas, dhotis and palazzos.
+ */
+export function pairingBonus(p: PairingPieces, occasion: OccasionBand): { points: number; reason: string } | null {
+  if (p.top?.category !== "kurta" || !p.bottom) return null;
+  const sub = p.top.subCategory;
+  if (sub === "short_kurta" && p.bottom.category === "pants" && EVERYDAY.has(occasion)) {
+    return { points: 4, reason: "A short kurta over trousers is the easy Indo-Western pairing" };
+  }
+  if (sub === "long_kurta" && p.bottom.category === "ethnic_bottom" && FESTIVE.has(occasion)) {
+    return { points: 4, reason: "A long kurta over an ethnic bottom is the classic festive line" };
   }
   return null;
 }

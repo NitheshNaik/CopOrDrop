@@ -6,7 +6,7 @@ import { FIT_FEEDBACK_LABELS } from "@/lib/wear/vocab";
 import { colorHarmony } from "./color";
 import { easeChecks, fitScore, verticalBalance } from "./proportions";
 import { outfitProof, pairKey, type ProofIndex } from "./proof-of-wear";
-import { maxStatementPieces, pairingPenalty, pairingRejection, slotBlockedReason, STATEMENT_WEIGHTS } from "./slots";
+import { maxStatementPieces, pairingBonus, pairingPenalty, pairingRejection, slotBlockedReason, STATEMENT_WEIGHTS } from "./slots";
 import type { BodyMeasurements, EngineItem } from "./types";
 import { itemWeatherScore, rainSensitiveShoe, RAIN_LIKELY, type WeatherNote, type WeatherSummary } from "./weather";
 import { signatureSimilarity, type StyleSignature } from "./signature";
@@ -367,6 +367,8 @@ export function scoreOutfit(
 
   const penalty = pairingPenalty({ top: clean.top, bottom: clean.bottom, shoes: clean.shoes });
   if (penalty) reasons.push({ kind: "rule", tone: "minus", text: penalty.reason });
+  const bonus = pairingBonus({ top: clean.top, bottom: clean.bottom }, input.occasion);
+  if (bonus) reasons.push({ kind: "rule", tone: "plus", text: bonus.reason });
   // Shoes that get ruined in likely rain are close to a hard no (still soft: weather can be ignored).
   const w = input.weather && !input.ignoreWeather ? input.weather : null;
   const rainPenalty = w && w.precipProb >= RAIN_LIKELY && clean.shoes && rainSensitiveShoe(clean.shoes) ? 8 : 0;
@@ -431,7 +433,7 @@ export function scoreOutfit(
     den += effective[k];
   }
   const untaggedPenalty = items.filter((i) => i.occasionBands.length === 0).length * 2;
-  const raw = den ? (num / den) * 100 + formulaBonus - untaggedPenalty - (penalty?.points ?? 0) - rainPenalty : 0;
+  const raw = den ? (num / den) * 100 + formulaBonus + (bonus?.points ?? 0) - untaggedPenalty - (penalty?.points ?? 0) - rainPenalty : 0;
   const score = Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
 
   return {
