@@ -32,8 +32,7 @@ export function HealthDot() {
     return <span className="sr-only" role="status">{down ? "All systems running" : ""}</span>;
   }
   return (
-    <p role="status" className="flex items-center gap-2 text-sm text-destructive">
-      <span aria-hidden className="size-2 rounded-full bg-destructive" />
+    <p role="status" className="text-sm font-bold text-destructive">
       {down.join(", ")} offline
     </p>
   );

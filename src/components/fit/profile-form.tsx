@@ -145,7 +145,7 @@ export function ProfileForm({ profile }: { profile: BodyProfile | null }) {
   return (
     <form ref={formRef} onSubmit={save} noValidate className="grid gap-8">
       <fieldset className="grid gap-4">
-        <legend className="mb-2 font-serif text-2xl">Measurements</legend>
+        <legend className="mb-2 font-heading text-2xl">Measurements</legend>
         <p className="-mt-2 text-sm text-muted-foreground">
           Measure over light clothing, tape snug but not tight. Lengths in {unitLabel}; switch units at the top right.
         </p>
@@ -180,7 +180,7 @@ export function ProfileForm({ profile }: { profile: BodyProfile | null }) {
       </fieldset>
 
       <fieldset className="grid gap-3">
-        <legend className="mb-2 font-serif text-2xl">How you like clothes to fit</legend>
+        <legend className="mb-2 font-heading text-2xl">How you like clothes to fit</legend>
         <div className="grid grid-cols-2 gap-2">
           {FIT_PREFERENCES.map((f) => (
             <label
@@ -188,19 +188,19 @@ export function ProfileForm({ profile }: { profile: BodyProfile | null }) {
               className={cn(
                 "grid cursor-pointer gap-0.5 rounded-md border px-3 py-2.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
                 // Same selected state as the chips: ink fill.
-                fit === f ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
+                fit === f ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border hover:border-foreground/40",
               )}
             >
               <input type="radio" name="fit_preference" value={f} className="sr-only" checked={fit === f} onChange={() => setFit(f)} />
               <span className="text-sm font-medium">{FIT_PREFERENCE_LABELS[f]}</span>
-              <span className={cn("text-xs", fit === f ? "text-background/75" : "text-muted-foreground")}>{FIT_HINTS[f]}</span>
+              <span className={cn("text-xs", fit === f ? "text-primary-foreground/80" : "text-muted-foreground")}>{FIT_HINTS[f]}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
       <fieldset className="grid gap-4">
-        <legend className="mb-2 font-serif text-2xl">Colouring &amp; grooming</legend>
+        <legend className="mb-2 font-heading text-2xl">Colouring &amp; grooming</legend>
         <p className="-mt-2 text-sm text-muted-foreground">
           Used only as a light colour nudge, never to hide outfits. “Not sure” is perfectly fine.
         </p>
@@ -213,8 +213,8 @@ export function ProfileForm({ profile }: { profile: BodyProfile | null }) {
               <label
                 key={u}
                 className={cn(
-                  "cursor-pointer rounded-full border px-3 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                  undertone === u ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
+                  "cursor-pointer rounded-none border-2 px-3 py-1 text-sm has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                  undertone === u ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border hover:border-foreground/40",
                 )}
               >
                 <input type="radio" name="skin_undertone" value={u} className="sr-only" checked={undertone === u} onChange={() => setUndertone(u)} />
@@ -256,7 +256,7 @@ export function ProfileForm({ profile }: { profile: BodyProfile | null }) {
       </fieldset>
 
       <fieldset className="grid gap-2">
-        <legend className="mb-2 font-serif text-2xl">Home, for the weather</legend>
+        <legend className="mb-2 font-heading text-2xl">Home, for the weather</legend>
         <CitySearch value={home} onChange={setHome} />
         {errors.home_lat && <p className="text-xs text-destructive">{errors.home_lat}</p>}
       </fieldset>

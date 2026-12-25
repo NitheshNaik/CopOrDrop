@@ -22,7 +22,7 @@ export default async function InvestPage() {
   if (r.itemCount === 0) {
     return (
       <div className="mx-auto grid max-w-[1440px] gap-4 px-5 py-10 sm:px-8">
-        <h1 className="font-serif text-5xl">Invest next</h1>
+        <h1 className="display text-5xl lg:text-6xl">Invest next</h1>
         <p className="max-w-prose text-lg text-muted-foreground">
           {r.narrative.headline}{" "}
           <Link href="/closet" className="text-foreground underline underline-offset-4">
@@ -36,8 +36,8 @@ export default async function InvestPage() {
   return (
     <div className="mx-auto grid max-w-[1440px] gap-14 px-5 py-10 sm:px-8">
       <header className="grid max-w-4xl gap-4">
-        <h1 className="font-serif text-5xl">Invest next</h1>
-        <p className="font-serif text-2xl text-pretty">{r.narrative.headline}</p>
+        <h1 className="display text-5xl lg:text-6xl">Invest next</h1>
+        <p className="font-heading text-2xl text-pretty">{r.narrative.headline}</p>
         {r.narrative.lines.filter((l) => !/^\d\./.test(l)).map((l) => (
           <p key={l} className="text-sm text-pretty text-muted-foreground">
             {l}
@@ -59,10 +59,10 @@ export default async function InvestPage() {
           <ol className="divide-y divide-border border-y border-border">
             {r.top.map((o, i) => (
               <li key={o.key} id={anchor(o.key)} className="grid scroll-mt-24 grid-cols-[2.5rem_4rem_minmax(0,1fr)_auto] items-start gap-5 py-6">
-                <span className="font-serif text-4xl leading-none text-muted-foreground tabular-nums">{i + 1}</span>
+                <span className="figure text-5xl text-ember">{i + 1}</span>
                 <OptionVisual option={o} />
                 <div className="grid min-w-0 gap-2">
-                  <h3 className="font-serif text-2xl leading-tight">
+                  <h3 className="font-heading text-2xl leading-tight">
                     {o.title}
                     {o.functional && <span className="ml-3 align-middle font-sans text-xs text-oxblood">Essential</span>}
                   </h3>
@@ -255,7 +255,7 @@ export default async function InvestPage() {
 function SectionHead({ id, title, note }: { id: string; title: string; note?: string }) {
   return (
     <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-      <h2 id={id} className="font-serif text-3xl">{title}</h2>
+      <h2 id={id} className="font-heading text-3xl">{title}</h2>
       {note && <p className="text-xs text-muted-foreground">{note}</p>}
     </div>
   );
@@ -313,12 +313,12 @@ function PaletteBar({ neutral, accent }: { neutral: number; accent: number }) {
   const pct = Math.round((neutral / total) * 100);
   return (
     <div className="grid max-w-md gap-1.5">
-      <div className="flex h-2 overflow-hidden rounded-full bg-secondary" role="img" aria-label={`${neutral} neutral anchors and ${accent} colour accents`}>
-        <span className="bg-foreground/70" style={{ width: `${pct}%` }} />
+      <div className="flex h-2 overflow-hidden rounded-none bg-secondary" role="img" aria-label={`${neutral} neutral anchors and ${accent} colour accents`}>
+        <span className="bg-acid" style={{ width: `${pct}%` }} />
         <span className="bg-oxblood/70" style={{ width: `${100 - pct}%` }} />
       </div>
       <p className="text-xs text-muted-foreground tabular-nums">
-        {neutral} neutral anchors · {accent} colour accents (tops, bottoms and layers)
+        {neutral} neutral anchors, {accent} colour accents (tops, bottoms and layers)
       </p>
     </div>
   );

@@ -88,7 +88,7 @@ export function AddItemDialog({ filters, triggerLabel = "Add garment" }: { filte
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto overscroll-contain sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="text-3xl font-normal text-balance">Add a garment</DialogTitle>
+          <DialogTitle className="text-3xl text-balance">Add a garment</DialogTitle>
           <DialogDescription>A photo, a category and a name are enough. Measurements can wait.</DialogDescription>
         </DialogHeader>
 

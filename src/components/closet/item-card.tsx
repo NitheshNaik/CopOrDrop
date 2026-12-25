@@ -46,11 +46,11 @@ export function ItemCard({
       >
         <div
           className={cn(
-            "relative aspect-[4/5] overflow-hidden rounded-md bg-muted ring-1 ring-border transition-shadow",
+            "crt relative aspect-[4/5] overflow-hidden rounded-md border-2 border-border bg-well transition-colors",
             // Swatch tile: tinted from the garment's own colour; hover only strengthens the hairline.
             selected
-              ? "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-md after:ring-2 after:ring-foreground after:ring-inset"
-              : "group-hover:ring-foreground/40",
+              ? "border-primary"
+              : "group-hover:border-muted-foreground",
           )}
           style={swatchStyle(dominantHex(item.colorsLab))}
         >
@@ -64,12 +64,12 @@ export function ItemCard({
           />
         </div>
         <div className="mt-2.5 grid gap-0.5">
-          <p className={cn("line-clamp-2 text-sm leading-snug", selected && "font-medium")}>{item.name}</p>
+          <p className={cn("line-clamp-2 text-sm leading-snug font-bold", selected && "text-primary")}>{item.name}</p>
           <p className="truncate text-xs text-muted-foreground">
             {CATEGORY_LABELS[item.category]}
-            {type ? ` · ${type}` : ""}
+            {type ? `, ${type}` : ""}
           </p>
-          {notes.length > 0 && <p className="text-xs text-oxblood">{notes.join(" · ")}</p>}
+          {notes.length > 0 && <p className="text-xs text-oxblood">{notes.join(", ")}</p>}
           {working && <p className="text-xs text-muted-foreground">{JOB_LABELS[working].busy}</p>}
           {!working && failed && <p className="text-xs text-destructive">{JOB_LABELS[failed].failed}</p>}
         </div>

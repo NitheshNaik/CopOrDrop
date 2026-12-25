@@ -3,7 +3,7 @@ import { dominantHex, swatchStyle } from "./swatch";
 
 describe("swatch tiles", () => {
   it("tints toward a valid hex colour", () => {
-    expect(swatchStyle("#5b6236")?.backgroundColor).toBe("color-mix(in oklch, #5b6236 10%, var(--muted))");
+    expect(swatchStyle("#5b6236")?.backgroundColor).toBe("color-mix(in oklch, #5b6236 14%, var(--well))");
   });
 
   it("ignores anything that isn't a plain hex colour", () => {

@@ -63,16 +63,16 @@ export function SignatureEditor({ id, pieces, vibes, confirmed }: { id: string; 
         <ul className="grid gap-2">
           {pieces.map((p) => (
             <li key={p.slot} className="flex items-center gap-3 text-sm">
-              <span aria-hidden className="size-5 shrink-0 rounded-full border border-border" style={{ backgroundColor: p.hex }} />
+              <span aria-hidden className="size-5 shrink-0 rounded-none border-2 border-border" style={{ backgroundColor: p.hex }} />
               <span>
                 <span className="capitalize">{colorLabel(p.colorName)}</span>{" "}
                 {(p.subCategory ? subCategoryLabel(p.subCategory) : CATEGORY_LABELS[p.category]).toLowerCase()}
-                {p.visualWeight !== "plain" && <span className="text-muted-foreground"> · {VISUAL_WEIGHT_LABELS[p.visualWeight].toLowerCase()}</span>}
+                {p.visualWeight !== "plain" && <span className="text-muted-foreground">, {VISUAL_WEIGHT_LABELS[p.visualWeight].toLowerCase()}</span>}
               </span>
             </li>
           ))}
         </ul>
-        {vibes.length > 0 && <p className="text-sm text-muted-foreground">{vibes.map((v) => VIBE_LABELS[v]).join(" · ")}</p>}
+        {vibes.length > 0 && <p className="text-sm text-muted-foreground">{vibes.map((v) => VIBE_LABELS[v]).join(", ")}</p>}
         <p className="flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
           {confirmed ? "Edited by you" : "Read by the AI: check it’s right."}
           <Button type="button" variant="outline" size="sm" onClick={() => setEditing(true)}>
@@ -90,7 +90,7 @@ export function SignatureEditor({ id, pieces, vibes, confirmed }: { id: string; 
           const subs = SUB_CATEGORIES[r.category];
           return (
             <li key={r.key} className="grid grid-cols-[1.25rem_repeat(2,minmax(0,1fr))_auto] items-center gap-2 sm:grid-cols-[1.25rem_repeat(4,minmax(0,1fr))_auto]">
-              <span aria-hidden className="size-5 rounded-full border border-border" style={{ backgroundColor: COLOR_NAMES[r.color] }} />
+              <span aria-hidden className="size-5 rounded-none border-2 border-border" style={{ backgroundColor: COLOR_NAMES[r.color] }} />
               <select
                 aria-label={`Garment ${i + 1} type`}
                 className={selectClass}
@@ -175,8 +175,8 @@ export function SignatureEditor({ id, pieces, vibes, confirmed }: { id: string; 
               <label
                 key={v}
                 className={cn(
-                  "cursor-pointer rounded-full border px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
-                  on ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
+                  "cursor-pointer rounded-none border-2 px-2.5 py-1 text-xs transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                  on ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border hover:border-foreground/40",
                   !on && chosen.length >= 4 && "cursor-not-allowed opacity-40",
                 )}
               >

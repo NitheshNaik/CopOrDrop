@@ -6,7 +6,7 @@ export function SwatchStrip({ colors }: { colors: PaletteColor[] }) {
   if (!colors.length) return null;
   return (
     <div className="grid gap-2">
-      <div className="flex h-3 overflow-hidden rounded-full ring-1 ring-border" aria-hidden>
+      <div className="flex h-3 overflow-hidden rounded-none ring-1 ring-border" aria-hidden>
         {colors.map((c) => (
           <span key={c.hex + c.role} style={{ backgroundColor: c.hex, flexGrow: c.share }} />
         ))}

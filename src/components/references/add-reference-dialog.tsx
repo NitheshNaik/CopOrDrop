@@ -83,7 +83,7 @@ export function AddReferenceDialog({ label = "Add reference" }: { label?: string
       <DialogContent className="sm:max-w-xl">
         <form ref={formRef} onSubmit={submit} noValidate className="grid gap-5">
           <DialogHeader>
-            <DialogTitle className="font-serif text-2xl">Pin a look you like</DialogTitle>
+            <DialogTitle className="font-heading text-2xl">Pin a look you like</DialogTitle>
             <DialogDescription>
               A screenshot or photo of an outfit. It stays on this computer; location data is removed when it’s saved.
             </DialogDescription>

@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/page-header";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Check a buy · CopOrDrop" };
 
-const STATUS = { evaluating: "Deciding", promoted: "In closet · 30-day test", passed: "Passed" } as const;
+const STATUS = { evaluating: "Deciding", promoted: "In closet, 30-day test", passed: "Passed" } as const;
 
 export default async function CheckPage() {
   const checks = await loadChecks();
@@ -27,7 +27,7 @@ export default async function CheckPage() {
 
       {checks.length === 0 ? (
         <div className="grid max-w-xl gap-3 border-y border-border py-10">
-          <p className="font-serif text-2xl">Nothing to check yet.</p>
+          <p className="font-heading text-2xl">Nothing to check yet</p>
           <p className="text-sm text-muted-foreground">Save a product photo from a shop page, add the price, and see whether it earns its place.</p>
         </div>
       ) : (
@@ -43,7 +43,7 @@ export default async function CheckPage() {
 function CheckList({ title, checks, muted = false }: { title: string; checks: CheckListEntry[]; muted?: boolean }) {
   return (
     <section aria-label={title} className="grid gap-4">
-      <h2 className="font-serif text-2xl">{title}</h2>
+      <h2 className="font-heading text-2xl">{title}</h2>
       <ul className="divide-y divide-border border-y border-border">
         {checks.map((c) => (
           <li key={c.id}>
@@ -59,10 +59,10 @@ function CheckList({ title, checks, muted = false }: { title: string; checks: Ch
                 <span className="text-xs text-muted-foreground">
                   {[STATUS[c.status], c.priceInr !== null && formatInr(c.priceInr), c.outfitDelta !== null && `+${c.outfitDelta} outfits`]
                     .filter(Boolean)
-                    .join(" · ")}
+                    .join(", ")}
                 </span>
               </span>
-              {c.suitabilityPct !== null && <span className="font-serif text-3xl tabular-nums">{c.suitabilityPct}%</span>}
+              {c.suitabilityPct !== null && <span className="font-heading text-3xl tabular-nums">{c.suitabilityPct}%</span>}
             </Link>
           </li>
         ))}

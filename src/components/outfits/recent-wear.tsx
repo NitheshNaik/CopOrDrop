@@ -36,10 +36,10 @@ export function RecentWear({ logs }: { logs: RecentWearLog[] }) {
           <li key={l.id} className="grid grid-cols-[7rem_1fr_auto] items-baseline gap-4 py-2 text-sm">
             <span className="text-muted-foreground tabular-nums">{date.format(new Date(l.wornOn))}</span>
             <span className="min-w-0">
-              <span className="truncate">{l.itemNames.join(" · ")}</span>
+              <span className="truncate">{l.itemNames.join(", ")}</span>
               <span className="block text-xs text-muted-foreground">
                 {WEAR_OUTCOME_LABELS[l.outcome]}
-                {l.occasion && ` · ${OCCASION_LABELS[l.occasion]}`}
+                {l.occasion && `, ${OCCASION_LABELS[l.occasion]}`}
               </span>
             </span>
             {confirming === l.id ? (

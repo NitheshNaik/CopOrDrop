@@ -236,7 +236,7 @@ export function ItemInspector({
           <dl className="divide-y divide-border border-y border-border">
             <Fact label="Category">
               {CATEGORY_LABELS[item.category]}
-              {item.subCategory ? ` · ${subCategoryLabel(item.subCategory)}` : ""}
+              {item.subCategory ? `, ${subCategoryLabel(item.subCategory)}` : ""}
             </Fact>
             {item.occasionBands.length > 0 && (
               <Fact label="Occasions">{item.occasionBands.map((o) => OCCASION_LABELS[o]).join(", ")}</Fact>

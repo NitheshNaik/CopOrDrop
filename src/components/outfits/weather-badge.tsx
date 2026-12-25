@@ -36,15 +36,15 @@ export function WeatherBadge({ weather, ignored }: { weather: WeatherView; ignor
       <Icon aria-hidden className="size-5" />
       <span className="tabular-nums">
         Feels <strong className="font-medium">{Math.round(s.dayFeelsC)}°</strong> by day,{" "}
-        <strong className="font-medium">{Math.round(s.eveningFeelsC)}°</strong> evening · {s.precipProb}% rain · {s.humidity}% humid
+        <strong className="font-medium">{Math.round(s.eveningFeelsC)}°</strong> evening, {s.precipProb}% rain, {s.humidity}% humid
       </span>
       <span className="text-xs text-muted-foreground">
         {weather.locationLabel}
         {weather.fetchedAt &&
           (weather.status === "stale"
-            ? ` · offline, forecast from ${dayTime.format(new Date(weather.fetchedAt))}`
-            : ` · updated ${time.format(new Date(weather.fetchedAt))}`)}
-        {ignored && " · ignored for this look"}
+            ? `; offline, forecast from ${dayTime.format(new Date(weather.fetchedAt))}`
+            : `; updated ${time.format(new Date(weather.fetchedAt))}`)}
+        {ignored && "; ignored for this look"}
       </span>
     </div>
   );

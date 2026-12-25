@@ -25,7 +25,7 @@ function summarize(r: ImportResult): string {
   if (r.skippedExisting) parts.push(`${r.skippedExisting} already in your closet`);
   if (r.skippedDuplicatePhoto) parts.push(`${r.skippedDuplicatePhoto} with a photo you already have`);
   if (r.invalid) parts.push(`${r.invalid} couldn’t be read`);
-  return parts.join(" · ");
+  return parts.join(", ");
 }
 
 export function ExportImportMenu() {

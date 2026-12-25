@@ -48,13 +48,13 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
 
         <div className="grid content-start gap-12">
           <header className="grid gap-3">
-            <h1 className="font-serif text-5xl text-balance break-words">{r.label}</h1>
+            <h1 className="display text-5xl text-balance">{r.label}</h1>
             {r.occasionTag && <p className="text-sm text-muted-foreground">{OCCASION_LABELS[r.occasionTag]}</p>}
             <AiRefresh pending={pending} />
           </header>
 
           <section aria-labelledby="sig-heading" className="grid gap-4">
-            <h2 id="sig-heading" className="font-serif text-2xl">
+            <h2 id="sig-heading" className="font-heading text-2xl">
               The outfit
             </h2>
             {failed && (
@@ -70,7 +70,7 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
           {r.pieces.length > 0 && (
             <section aria-labelledby="match-heading" className="grid gap-5">
               <div className="flex flex-wrap items-baseline justify-between gap-3">
-                <h2 id="match-heading" className="font-serif text-2xl">
+                <h2 id="match-heading" className="font-heading text-2xl">
                   Closest in your closet
                 </h2>
                 {best && (
@@ -97,7 +97,7 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
 
           {r.pieces.length > 0 && (
             <section aria-labelledby="gap-heading" className="grid gap-4">
-              <h2 id="gap-heading" className="font-serif text-2xl">
+              <h2 id="gap-heading" className="font-heading text-2xl">
                 Gap to replicate
               </h2>
               {r.gaps.length === 0 ? (
@@ -106,9 +106,9 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
                 <ul className="divide-y divide-border border-y border-border">
                   {r.gaps.map((g) => (
                     <li key={g.slot} className="grid grid-cols-[1.5rem_1fr_auto] items-start gap-4 py-4">
-                      <span aria-hidden className="mt-0.5 size-6 rounded-full border border-border" style={{ backgroundColor: g.want.hex }} />
+                      <span aria-hidden className="mt-0.5 size-6 rounded-none border-2 border-border" style={{ backgroundColor: g.want.hex }} />
                       <div className="grid gap-1">
-                        <p className="font-medium first-letter:uppercase">{g.description}</p>
+                        <p className="font-medium">{g.description.charAt(0).toUpperCase() + g.description.slice(1)}</p>
                         <p className="text-sm text-muted-foreground">
                           {g.closest ? `Closest you own: ${g.closest}` : `Nothing like it in your ${SLOT_LABELS[g.slot].toLowerCase()} yet`}
                         </p>
@@ -116,7 +116,7 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
                       <p className="text-right text-sm">
                         {g.unlocks > 0 ? (
                           <>
-                            <span className="font-serif text-xl tabular-nums">+{g.unlocks}</span>
+                            <span className="font-heading text-xl tabular-nums">+{g.unlocks}</span>
                             <span className="block text-xs text-muted-foreground">{g.unlocks === 1 ? "new look" : "new looks"}</span>
                           </>
                         ) : (
@@ -145,7 +145,7 @@ function Match({ m, rank }: { m: MatchView; rank: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-[7.5rem_1fr] sm:gap-6">
       <div className="grid content-start gap-1">
-        <p className={cn("font-serif tabular-nums", rank === 0 ? "text-5xl" : "text-3xl text-muted-foreground")}>{Math.round(m.score * 100)}%</p>
+        <p className={cn("tabular-nums", rank === 0 ? "figure text-5xl text-acid" : "font-heading text-3xl text-muted-foreground")}>{Math.round(m.score * 100)}%</p>
         <p className="text-xs text-muted-foreground">{rank === 0 ? "Best match" : `Option ${rank + 1}`}</p>
       </div>
       <div className="grid gap-3">
@@ -162,7 +162,7 @@ function Match({ m, rank }: { m: MatchView; rank: number }) {
               <span className="w-16 shrink-0 text-muted-foreground">{SLOT_LABELS[s.slot]}</span>
               <span className={cn(!s.itemName && "text-oxblood")}>
                 {s.itemName ? `${s.itemName}` : "Nothing similar"}
-                {s.itemName && <span className="text-muted-foreground"> · {Math.round(s.score * 100)}%</span>}
+                {s.itemName && <span className="text-muted-foreground">, {Math.round(s.score * 100)}%</span>}
               </span>
             </li>
           ))}

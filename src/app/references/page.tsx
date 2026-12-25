@@ -29,7 +29,7 @@ export default async function ReferencesPage() {
 
       {references.length === 0 ? (
         <div className="grid max-w-xl gap-3 border-y border-border py-10">
-          <p className="font-serif text-2xl">Nothing pinned yet.</p>
+          <p className="font-heading text-2xl">Nothing pinned yet</p>
           <p className="text-sm text-muted-foreground">
             Add a screenshot of an outfit you’d like to wear: a wedding look, a street-style photo, a kurta set from a shop page.
           </p>
@@ -71,7 +71,7 @@ function ReferenceCard({ r, hasCloset }: { r: ReferenceView; hasCloset: boolean 
       <div className="grid gap-0.5">
         <p className="flex items-baseline justify-between gap-3">
           <span className="min-w-0 truncate font-medium group-hover:underline group-hover:underline-offset-4">{r.label}</span>
-          {best && <span className="shrink-0 font-serif text-xl tabular-nums">{Math.round(best.score * 100)}%</span>}
+          {best && <span className="shrink-0 font-heading text-xl tabular-nums">{Math.round(best.score * 100)}%</span>}
         </p>
         <p className="text-xs text-muted-foreground">
           {failed
@@ -81,9 +81,9 @@ function ReferenceCard({ r, hasCloset }: { r: ReferenceView; hasCloset: boolean 
               : !hasCloset
                 ? "Add garments to compare"
                 : best
-                  ? [r.occasionTag && OCCASION_LABELS[r.occasionTag], r.gaps.length ? `${r.gaps.length} to find` : "You own this look"].filter(Boolean).join(" · ")
+                  ? [r.occasionTag && OCCASION_LABELS[r.occasionTag], r.gaps.length ? `${r.gaps.length} to find` : "You own this look"].filter(Boolean).join(", ")
                   : r.gaps.length
-                    ? `No complete look yet · ${r.gaps.length} to find`
+                    ? `No complete look yet, ${r.gaps.length} to find`
                     : "No match yet"}
         </p>
       </div>

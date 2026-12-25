@@ -37,7 +37,7 @@ export function WhyDrawer({ outfit }: { outfit: OutfitView }) {
       </DialogTrigger>
       <DialogContent className="top-0 right-0 left-auto h-dvh max-h-dvh w-full max-w-md translate-x-0 translate-y-0 overflow-y-auto overscroll-contain rounded-none border-y-0 border-r-0 sm:max-w-md">
         <DialogHeader>
-          <DialogTitle className="font-serif text-3xl font-normal">Why this works</DialogTitle>
+          <DialogTitle className="font-heading text-3xl">Why this works</DialogTitle>
           <DialogDescription>Every point below is calculated from your closet, wear history and the forecast.</DialogDescription>
         </DialogHeader>
         <div className="grid gap-6">

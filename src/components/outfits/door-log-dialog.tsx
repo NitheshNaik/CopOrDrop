@@ -112,7 +112,7 @@ export function DoorLogDialog({
       <DialogContent className="max-h-[90dvh] overflow-y-auto overscroll-contain sm:max-w-lg">
         <form onSubmit={submit} className="grid gap-5">
           <DialogHeader>
-            <DialogTitle className="font-serif text-3xl font-normal">Door log</DialogTitle>
+            <DialogTitle className="font-heading text-3xl">Door log</DialogTitle>
             <DialogDescription>What actually went out the door? Real wear beats any score.</DialogDescription>
           </DialogHeader>
 

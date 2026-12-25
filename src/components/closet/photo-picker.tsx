@@ -74,7 +74,7 @@ export function PhotoPicker({
             <span className="px-6">
               <span className="font-medium text-foreground">Choose a photo</span> or drop it here
             </span>
-            <span className="text-xs">JPEG, PNG or WebP · up to 25 MB</span>
+            <span className="text-xs">JPEG, PNG or WebP, up to 25 MB</span>
           </>
         )}
         <input

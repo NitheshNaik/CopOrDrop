@@ -110,7 +110,7 @@ export function ClosetView({
 
           {totalCount === 0 ? (
             <div className="grid justify-items-start gap-4 border-t border-border pt-8 [&>*]:max-w-lg">
-              <h2 className="text-2xl font-normal">Start with one garment</h2>
+              <h2 className="text-2xl">Start with one garment</h2>
               <p className="text-muted-foreground">
                 Add a photo, pick a category and give it a name. Everything stays on this computer. Measurements and
                 fabric details can come later.

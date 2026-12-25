@@ -45,6 +45,7 @@ export default async function FitPage() {
       <div className="grid content-start gap-6">
         <PageHeader
           title="Fit & proportions"
+          size="md"
           description="Your measurements stay on this laptop. They turn garment measurements into ease, a tailoring queue and better outfit picks."
         />
         <ProfileForm profile={profile} />

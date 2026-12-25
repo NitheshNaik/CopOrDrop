@@ -82,12 +82,12 @@ export function OutfitBoard({
                 type="button"
                 disabled={busy}
                 onClick={() => actions.onAdd(slot)}
-                className="flex min-h-0 items-center justify-center gap-1.5 rounded-sm border border-dashed border-border text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+                className="flex min-h-0 items-center justify-center gap-1.5 rounded-md border-2 border-dashed border-border text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
               >
                 <Plus aria-hidden className="size-4" /> Add {SLOT_LABELS[slot].toLowerCase()}
               </button>
               <p aria-hidden className="text-xs text-muted-foreground">
-                {SLOT_LABELS[slot]} · optional
+                {SLOT_LABELS[slot]}, optional
               </p>
             </div>
           );
@@ -104,15 +104,15 @@ export function GhostCard({ ghost, className }: { ghost: GhostView; className?: 
       href={`/invest#${ghost.stapleKey.replace(/[^a-z0-9]+/gi, "-")}`}
       className={cn(
         AREAS[ghost.slot],
-        "group grid content-center justify-items-center gap-2 rounded-sm border border-dashed border-foreground/30 p-3 text-center transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-ring",
+        "group grid content-center justify-items-center gap-2 rounded-md border-2 border-dashed border-ember/60 p-3 text-center transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-ring",
         className,
       )}
     >
-      <span aria-hidden className="size-8 rounded-full opacity-70 ring-1 ring-black/10" style={{ backgroundColor: ghost.hex }} />
+      <span aria-hidden className="size-8 rounded-full opacity-70 ring-1 ring-foreground/25" style={{ backgroundColor: ghost.hex }} />
       <span className="text-xs text-muted-foreground">Missing {SLOT_LABELS[ghost.slot].toLowerCase()}</span>
       <span className="text-sm text-balance">{ghost.name}</span>
       <span className="text-xs text-muted-foreground tabular-nums">
-        {ghost.slot === "layer" || ghost.slot === "drape" ? "finishes" : "unlocks"} {plural(ghost.looks, "look")} · {formatInrRange(ghost.costInr)}
+        {ghost.slot === "layer" || ghost.slot === "drape" ? "finishes" : "unlocks"} {plural(ghost.looks, "look")}, {formatInrRange(ghost.costInr)}
       </span>
     </Link>
   );
@@ -140,7 +140,7 @@ function SlotCard({
   return (
     <figure className={cn(AREAS[slot], "group grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-1")}>
       <div
-        className={cn("relative min-h-0 overflow-hidden rounded-sm bg-secondary transition-colors", locked && "ring-1 ring-foreground")}
+        className={cn("crt relative min-h-0 overflow-hidden rounded-md border-2 border-border bg-well transition-colors", locked && "border-primary")}
         style={swatchStyle(piece.hex)}
       >
         <AnimatePresence mode="popLayout" initial={false}>
@@ -165,7 +165,7 @@ function SlotCard({
             )}
           </motion.div>
         </AnimatePresence>
-        <div className="absolute top-1.5 right-1.5 flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+        <div className="absolute top-1.5 right-1.5 z-10 flex gap-1 opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
           <IconButton label={locked ? `Unlock ${label.toLowerCase()}` : `Lock ${label.toLowerCase()}`} pressed={locked} onClick={() => actions.onToggleLock(slot)} disabled={busy}>
             {locked ? <Lock /> : <LockOpen />}
           </IconButton>
@@ -176,7 +176,7 @@ function SlotCard({
           )}
         </div>
         {canSwap && (
-          <div className="absolute inset-x-1.5 bottom-1.5 flex justify-between opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
+          <div className="absolute inset-x-1.5 bottom-1.5 z-10 flex justify-between opacity-100 transition-opacity lg:opacity-0 lg:group-focus-within:opacity-100 lg:group-hover:opacity-100">
             <IconButton label={`Previous ${label.toLowerCase()}`} onClick={() => actions.onSwap(slot, -1)} disabled={busy}>
               <ChevronLeft />
             </IconButton>
@@ -185,12 +185,12 @@ function SlotCard({
             </IconButton>
           </div>
         )}
-        {locked && <Lock aria-hidden className="absolute top-2 left-2 size-3.5 text-foreground lg:group-hover:hidden" />}
+        {locked && <Lock aria-hidden className="absolute top-2 left-2 z-10 size-3.5 text-primary lg:group-hover:hidden" />}
       </div>
       <figcaption className="flex min-w-0 items-baseline gap-1.5 text-sm">
         <span className="shrink-0 text-xs text-muted-foreground">{label}</span>
         <span className="truncate">{piece.name}</span>
-        {piece.trial && <span className="shrink-0 text-xs text-oxblood">· trial</span>}
+        {piece.trial && <span className="shrink-0 text-xs text-oxblood">trial</span>}
         {locked && <span className="sr-only"> (locked)</span>}
       </figcaption>
     </figure>
@@ -218,7 +218,7 @@ function IconButton({
       aria-pressed={pressed}
       onClick={onClick}
       disabled={disabled}
-      className="flex size-8 items-center justify-center rounded-full bg-background/90 text-foreground shadow-sm ring-1 ring-border backdrop-blur transition-colors hover:bg-background focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 [&_svg]:size-4"
+      className="flex size-8 items-center justify-center rounded-sm border-2 border-border bg-paper-2 text-foreground transition-colors hover:border-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50 [&_svg]:size-4"
     >
       {children}
     </button>

@@ -1,59 +1,69 @@
+/* Hallmark · shape: app screen · genre: playful · theme: Arcade (by request) · redesign: full · scope: app
+ * nav: edge-aligned bar, Bungee wordmark, links underlined in acid · signature: the verdict figure in Silkscreen, ember and acid taking turns · states: empty, loading, error, selected, disabled · arcade: ember/grille
+ * axes: dark/pixel/chromatic-ember · posture: full-palette · contrast: pass · v2.0.0 */
+/* Hallmark · pre-emit critique: P3 H3 E3 S2 R3 V3 · weakest: S, the garments are the pictures, so the screen texture sits only on garment wells and never tints them */
+/* Note: Arcade tints photographs in the lead ink. Not here: garment cut-outs and reference photos are colour data for the CIELAB matching, so they stay true. */
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Editorial lookbook palette: warm paper, ink, hairlines, one oxblood accent. */
+/* Arcade: an aubergine cabinet, lilac-white ink, ember leads and acid answers. Dark only. */
 :root {
-  --radius: 0.125rem;
-  --background: oklch(0.977 0.007 84);
-  --foreground: oklch(0.2 0.012 60);
-  --card: oklch(0.985 0.005 84);
-  --card-foreground: oklch(0.2 0.012 60);
-  --popover: oklch(0.985 0.005 84);
-  --popover-foreground: oklch(0.2 0.012 60);
-  --primary: oklch(0.22 0.012 60);
-  --primary-foreground: oklch(0.977 0.007 84);
-  --secondary: oklch(0.94 0.012 80);
-  --secondary-foreground: oklch(0.22 0.012 60);
-  --muted: oklch(0.945 0.01 80);
-  --muted-foreground: oklch(0.5 0.015 65);
-  --accent: oklch(0.93 0.018 70);
-  --accent-foreground: oklch(0.22 0.012 60);
-  --destructive: oklch(0.5 0.16 28);
-  --border: oklch(0.87 0.012 75);
-  --input: oklch(0.87 0.012 75);
-  --ring: oklch(0.45 0.09 28);
-  --oxblood: oklch(0.42 0.11 25);
-  --sage: oklch(0.58 0.06 140);
-}
+  color-scheme: dark;
 
-.dark {
-  --background: oklch(0.17 0.008 60);
-  --foreground: oklch(0.93 0.01 80);
-  --card: oklch(0.2 0.008 60);
-  --card-foreground: oklch(0.93 0.01 80);
-  --popover: oklch(0.2 0.008 60);
-  --popover-foreground: oklch(0.93 0.01 80);
-  --primary: oklch(0.93 0.01 80);
-  --primary-foreground: oklch(0.17 0.008 60);
-  --secondary: oklch(0.25 0.008 60);
-  --secondary-foreground: oklch(0.93 0.01 80);
-  --muted: oklch(0.25 0.008 60);
-  --muted-foreground: oklch(0.68 0.012 70);
-  --accent: oklch(0.28 0.012 60);
-  --accent-foreground: oklch(0.93 0.01 80);
-  --destructive: oklch(0.62 0.17 28);
-  --border: oklch(0.32 0.008 60);
-  --input: oklch(0.32 0.008 60);
-  --ring: oklch(0.6 0.1 28);
-  --oxblood: oklch(0.62 0.12 25);
-  --sage: oklch(0.7 0.06 140);
+  --paper: oklch(14% 0.04 312);
+  --paper-2: oklch(18.5% 0.042 312);
+  --paper-3: oklch(23% 0.045 312);
+  /* Garment wells: one step lighter so dark clothes still read against the ground. */
+  --well: oklch(27% 0.045 312);
+  --ink: oklch(95% 0.014 315);
+  --ink-2: oklch(87% 0.018 315);
+  --ink-muted: oklch(71% 0.024 315);
+  --rule: oklch(34% 0.05 312);
+  --ember: oklch(66% 0.215 40);
+  --acid: oklch(88% 0.195 115);
+  --accent-ink: oklch(14% 0.04 312);
+  --crt-r: oklch(63% 0.24 25);
+  --crt-g: oklch(80% 0.25 140);
+  --crt-b: oklch(60% 0.24 265);
+  --crt-c: oklch(78% 0.14 200);
+  --shade: oklch(8% 0.02 315);
+  --error: oklch(72% 0.17 27);
+
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-micro: 120ms;
+  --dur-short: 220ms;
+
+  /* shadcn names, mapped onto the Arcade ramp. */
+  --radius: 4px;
+  --background: var(--paper);
+  --foreground: var(--ink);
+  --card: var(--paper-2);
+  --card-foreground: var(--ink);
+  --popover: var(--paper-2);
+  --popover-foreground: var(--ink);
+  --primary: var(--ember);
+  --primary-foreground: var(--accent-ink);
+  --secondary: var(--paper-3);
+  --secondary-foreground: var(--ink);
+  --muted: var(--paper-3);
+  --muted-foreground: var(--ink-muted);
+  --accent: var(--paper-3);
+  --accent-foreground: var(--ink);
+  --destructive: var(--error);
+  --border: var(--rule);
+  --input: var(--ink-muted);
+  --ring: var(--acid);
+  /* Older names the screens use: "needs attention" is ember, "good" is acid. */
+  --oxblood: var(--ember);
+  --sage: var(--acid);
 }
 
 @theme inline {
-  --font-sans: "Instrument Sans Variable", ui-sans-serif, system-ui, sans-serif;
-  --font-serif: "Fraunces Variable", ui-serif, Georgia, serif;
+  --font-sans: var(--font-chivo), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bungee), Impact, sans-serif;
+  --font-pixel: var(--font-silkscreen), ui-monospace, monospace;
 
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -75,21 +85,121 @@
   --color-ring: var(--ring);
   --color-oxblood: var(--oxblood);
   --color-sage: var(--sage);
+  --color-ember: var(--ember);
+  --color-acid: var(--acid);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
+  --color-well: var(--well);
+  --color-ink-2: var(--ink-2);
+  --color-accent-ink: var(--accent-ink);
 
-  --radius-sm: calc(var(--radius) * 0.5);
+  --radius-sm: 2px;
   --radius-md: var(--radius);
-  --radius-lg: calc(var(--radius) * 2);
-  --radius-xl: calc(var(--radius) * 4);
+  --radius-lg: var(--radius);
+  --radius-xl: var(--radius);
+}
+
+/* Section and card heads: Chivo 900, tight, sentence case. */
+@utility font-heading {
+  font-family: var(--font-sans);
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* The display line: Bungee capitals split in RGB. One per screen. */
+@utility display {
+  font-family: var(--font-display);
+  font-weight: 400;
+  line-height: 1.02;
+  text-transform: uppercase;
+  letter-spacing: 0;
+  overflow-wrap: break-word;
+  min-width: 0;
+  text-shadow:
+    -1.5px 0 0 var(--crt-r),
+    1.5px 0 0 var(--crt-c);
+}
+
+/* Figures: Silkscreen, 40px and up only. */
+@utility figure {
+  font-family: var(--font-pixel);
+  font-weight: 700;
+  letter-spacing: 0;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+/* The press surface's hard offset shadow, and how it moves. */
+@utility press {
+  box-shadow: 4px 4px 0 var(--acid);
+  transition:
+    translate var(--dur-micro) var(--ease-out),
+    box-shadow var(--dur-micro) var(--ease-out),
+    background-color var(--dur-micro) var(--ease-out),
+    color var(--dur-micro) var(--ease-out);
+  &:hover:not(:disabled) {
+    translate: -1px -1px;
+    box-shadow: 5px 5px 0 var(--acid);
+  }
+  &:active:not(:disabled) {
+    translate: 3px 3px;
+    box-shadow: 1px 1px 0 var(--acid);
+  }
+}
+
+/* The screen: 1px RGB grille and a scanline, static, over garment wells. Never under running text. */
+@utility crt {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    pointer-events: none;
+    background-image:
+      repeating-linear-gradient(
+        to right,
+        color-mix(in oklab, var(--crt-r) 4%, transparent) 0 1px,
+        color-mix(in oklab, var(--crt-g) 4%, transparent) 1px 2px,
+        color-mix(in oklab, var(--crt-b) 4%, transparent) 2px 3px
+      ),
+      repeating-linear-gradient(to bottom, transparent 0 2px, color-mix(in oklab, var(--shade) 12%, transparent) 2px 3px);
+  }
 }
 
 @layer base {
+  html,
+  body {
+    overflow-x: clip;
+  }
+  html {
+    scrollbar-color: var(--ink-muted) var(--paper);
+  }
   @media (pointer: fine) {
     html {
       overscroll-behavior: none;
     }
   }
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
+  }
+  :focus-visible {
+    outline: 2px solid var(--acid);
+    outline-offset: 2px;
+  }
+  /* Links: ink with a 2px acid underline, wherever a screen underlines one. */
+  a {
+    text-decoration-color: var(--acid);
+    text-decoration-thickness: 2px;
+  }
+  a:hover {
+    text-decoration-color: var(--ember);
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--ember) 35%, transparent);
+    color: var(--ink);
   }
   a,
   button,
@@ -101,14 +211,36 @@
   }
   body {
     @apply bg-background text-foreground font-sans antialiased;
+    line-height: 1.55;
+    caret-color: var(--ember);
     -webkit-tap-highlight-color: transparent;
   }
   h1,
   h2,
   h3,
-  .font-display {
-    @apply font-serif;
-    font-optical-sizing: auto;
-    letter-spacing: -0.015em;
+  legend {
+    text-wrap: balance;
+    font-synthesis: none;
+    overflow-wrap: break-word;
+    min-width: 0;
+  }
+  h2,
+  h3 {
+    @apply font-heading;
+  }
+  /* Native selects on the dark ground. */
+  select option {
+    background: var(--paper-2);
+    color: var(--ink);
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
   }
 }

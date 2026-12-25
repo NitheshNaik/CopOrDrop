@@ -59,16 +59,16 @@ export default async function CheckDetailPage({
             <Image src={mediaUrl(c.cutoutPath ?? c.imagePath)} alt={c.name} fill priority sizes="(min-width: 1024px) 24rem, 100vw" className="object-contain p-4" />
           </div>
           <div className="grid gap-1">
-            <h1 className="font-serif text-4xl text-balance break-words">{c.name}</h1>
+            <h1 className="display text-4xl text-balance">{c.name}</h1>
             <p className="text-sm text-muted-foreground">
               {[c.subCategory ? sentence(subCategoryLabel(c.subCategory)) : CATEGORY_LABELS[c.category], c.priceInr !== null && formatInr(c.priceInr)]
                 .filter(Boolean)
-                .join(" · ")}
+                .join(", ")}
             </p>
             {c.colorsLab.length > 0 && (
               <ul className="mt-1 flex gap-1.5" aria-label="Colours">
                 {c.colorsLab.slice(0, 4).map((col) => (
-                  <li key={col.hex} className="size-4 rounded-full border border-border" style={{ backgroundColor: col.hex }} title={col.hex} />
+                  <li key={col.hex} className="size-4 rounded-none border-2 border-border" style={{ backgroundColor: col.hex }} title={col.hex} />
                 ))}
               </ul>
             )}
@@ -179,10 +179,10 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
       <section aria-label="Verdict" className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-12">
         <div className="grid content-start gap-1">
           <p className="flex items-baseline gap-2">
-            <span className="font-serif text-7xl tabular-nums">{e.suitabilityPct}%</span>
+            <span className={cn("figure text-7xl", e.band === "pass" ? "text-ember" : "text-acid")}>{e.suitabilityPct}%</span>
             <span className="text-sm text-muted-foreground">suitable</span>
           </p>
-          <p className={cn("font-serif text-2xl", e.band === "pass" && "text-oxblood")}>{BAND[e.band]}</p>
+          <p className={cn("font-heading text-2xl", e.band === "pass" && "text-oxblood")}>{BAND[e.band]}</p>
           <p className="text-xs text-muted-foreground">{CONFIDENCE[e.confidence]}</p>
         </div>
         <div className="grid content-start gap-4">
@@ -190,10 +190,10 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
             {sub.map(([label, v, hint]) => (
               <div key={label} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 text-sm" title={hint}>
                 <dt className="text-muted-foreground">{label}</dt>
-                <dd className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-                  {v !== null && <span className="block h-full rounded-full bg-foreground" style={{ width: `${v}%` }} />}
+                <dd className="h-1.5 overflow-hidden rounded-none bg-secondary" aria-hidden>
+                  {v !== null && <span className="block h-full rounded-none bg-acid" style={{ width: `${v}%` }} />}
                 </dd>
-                <dd className="text-right tabular-nums">{v === null ? <span className="text-muted-foreground">–</span> : v}</dd>
+                <dd className="text-right tabular-nums">{v === null ? <span className="text-muted-foreground">n/a</span> : v}</dd>
               </div>
             ))}
           </dl>
@@ -228,7 +228,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
       )}
 
       <section aria-labelledby="diff-heading" className="grid gap-5">
-        <h2 id="diff-heading" className="font-serif text-2xl">
+        <h2 id="diff-heading" className="font-heading text-2xl">
           Before and after
         </h2>
         <dl className="grid grid-cols-2 gap-6 sm:grid-cols-4">
@@ -238,7 +238,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
           {e.diff.finishes > 0 && (
             <div className="grid gap-1">
               <dt className="text-xs text-muted-foreground">Outfits it can layer over</dt>
-              <dd className="font-serif text-3xl tabular-nums">{e.diff.finishes}</dd>
+              <dd className="font-heading text-3xl tabular-nums">{e.diff.finishes}</dd>
             </div>
           )}
         </dl>
@@ -300,7 +300,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
 
       {e.looks.length > 0 && (
         <section aria-labelledby="looks-heading" className="grid gap-4">
-          <h2 id="looks-heading" className="font-serif text-2xl">
+          <h2 id="looks-heading" className="font-heading text-2xl">
             Outfits it would join
           </h2>
           <ul className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
@@ -308,7 +308,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
               <li key={l.key} className="grid gap-2">
                 <Thumbs size="sm" pieces={l.itemIds.map(piece).filter((p): p is PieceRef => p !== null)} highlight="candidate" />
                 <p className="text-xs text-muted-foreground">
-                  {OCCASION_LABELS[l.occasion]} · colour {Math.round(l.color * 100)}
+                  {OCCASION_LABELS[l.occasion]}, colour {Math.round(l.color * 100)}
                 </p>
               </li>
             ))}
@@ -318,7 +318,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
 
       {e.ease.checks.length > 0 && (
         <section aria-labelledby="fit-heading" className="grid gap-3">
-          <h2 id="fit-heading" className="font-serif text-2xl">
+          <h2 id="fit-heading" className="font-heading text-2xl">
             Fit
           </h2>
           <ul className="grid max-w-xl text-sm">
@@ -328,7 +328,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
                 <EaseTape ease={x.ease} band={x.band} status={x.status} className="max-w-48" />
                 <span className={cn("text-right tabular-nums", x.status === "tight" && "text-oxblood")}>
                   {x.ease > 0 ? "+" : ""}
-                  {x.ease} cm · {x.status === "ok" ? "comfortable" : x.status}
+                  {x.ease} cm, {x.status === "ok" ? "comfortable" : x.status}
                 </span>
               </li>
             ))}
@@ -344,7 +344,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
       )}
 
       <section aria-labelledby="alt-heading" className="grid gap-4">
-        <h2 id="alt-heading" className="font-serif text-2xl">
+        <h2 id="alt-heading" className="font-heading text-2xl">
           Alternatives first
         </h2>
         {e.alternatives.length === 0 ? (
@@ -400,7 +400,7 @@ function Stat({ label, before, after }: { label: string; before: number; after: 
           →
         </span>
         <span className="sr-only">to</span>
-        <span className="font-serif text-3xl">{after}</span>
+        <span className="font-heading text-3xl">{after}</span>
         {delta > 0 && <span className="text-sm text-sage">+{delta}</span>}
       </dd>
     </div>

@@ -64,7 +64,7 @@ function Step({ n, title, children, note }: { n: number; title: string; note?: s
   return (
     <section aria-labelledby={`step-${n}`} className="grid gap-4 border-t border-border pt-6">
       <div className="grid gap-1">
-        <h3 id={`step-${n}`} className="font-serif text-2xl">
+        <h3 id={`step-${n}`} className="font-heading text-2xl">
           <span className="text-muted-foreground tabular-nums">{n}.</span> {title}
         </h3>
         {note && <p className="max-w-prose text-sm text-pretty text-muted-foreground">{note}</p>}
@@ -328,10 +328,10 @@ function ReplyBox({ candidateId, provider, review, onChange }: { candidateId: st
         <div className="grid gap-2 text-sm">
           {review.verdictConfirmed && review.verdict ? (
             <p>
-              <span className="font-serif text-xl">{VERDICT_LABELS[review.verdict]}</span>
+              <span className="font-heading text-xl">{VERDICT_LABELS[review.verdict]}</span>
               <span className="block text-xs text-muted-foreground">
                 {review.parseMethod === "json" ? "Read from the reply" : "Confirmed by you"}
-                {review.confidence !== null && ` · ${review.confidence}% sure`}
+                {review.confidence !== null && `, ${review.confidence}% sure`}
               </span>
             </p>
           ) : (
@@ -347,8 +347,8 @@ function ReplyBox({ candidateId, provider, review, onChange }: { candidateId: st
                 onClick={() => confirm(v)}
                 aria-pressed={review.verdictConfirmed && review.verdict === v}
                 className={cn(
-                  "rounded-full border px-2.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
-                  review.verdictConfirmed && review.verdict === v ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
+                  "rounded-none border-2 px-2.5 py-1 text-xs transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                  review.verdictConfirmed && review.verdict === v ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border hover:border-foreground/40",
                 )}
               >
                 {v === "tailor_instead" ? "Tailor instead" : VERDICT_LABELS[v]}
@@ -399,9 +399,9 @@ function Verdicts({
           <article key={r.id} className={cn("grid min-w-0 content-start gap-3 rounded-sm border p-4 break-words", merge.bestOf === r.id ? "border-foreground" : "border-border")}>
             <header className="flex items-baseline justify-between gap-2">
               <h4 className="text-sm text-muted-foreground">{PROVIDER_LABELS[r.provider]}</h4>
-              {merge.bestOf === r.id && counted.length > 1 && <span className="rounded-sm bg-foreground px-1.5 py-0.5 text-xs text-background">Best of {counted.length}</span>}
+              {merge.bestOf === r.id && counted.length > 1 && <span className="rounded-none bg-acid px-1.5 py-0.5 text-xs font-bold text-accent-ink">Best of {counted.length}</span>}
             </header>
-            <p className="font-serif text-2xl">{VERDICT_LABELS[r.verdict!]}</p>
+            <p className="font-heading text-2xl">{VERDICT_LABELS[r.verdict!]}</p>
             {r.confidence !== null && <p className="text-xs text-muted-foreground tabular-nums">{r.confidence}% sure</p>}
             <PointList title="For" items={r.pros} />
             <PointList title="Against" items={r.risks} />
@@ -432,7 +432,7 @@ function Verdicts({
 
       <div className="grid gap-4 rounded-sm bg-muted/60 p-5">
         <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-          <p className="font-serif text-3xl">
+          <p className="font-heading text-3xl">
             {merge.counted < 2
               ? `One reply so far: ${VERDICT_LABELS[counted[0]!.verdict!].toLowerCase()}`
               : merge.consensus === "split"
@@ -443,8 +443,8 @@ function Verdicts({
           </p>
           {merge.counted > 1 && (
             <p className="text-sm text-muted-foreground tabular-nums">
-              {Math.round(merge.agreement * 100)}% agree · {merge.counted} replies
-              {merge.waiting.length > 0 && ` · ${merge.waiting.map((p) => PROVIDER_LABELS[p]).join(", ")} to confirm`}
+              {Math.round(merge.agreement * 100)}% agree, {merge.counted} replies
+              {merge.waiting.length > 0 && `, ${merge.waiting.map((p) => PROVIDER_LABELS[p]).join(", ")} to confirm`}
             </p>
           )}
         </div>
@@ -566,7 +566,7 @@ function RuleForm({
                 key={s}
                 type="button"
                 onClick={() => setInsight(s)}
-                className="rounded-full border border-border px-2.5 py-1 text-left text-xs hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+                className="rounded-none border-2 border-border px-2.5 py-1 text-left text-xs hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
               >
                 {s}
               </button>

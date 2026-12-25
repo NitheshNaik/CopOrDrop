@@ -65,7 +65,7 @@ export function FitReport({ data }: { data: FitReportData }) {
   return (
     <div className="grid content-start gap-12">
       <section aria-labelledby="ratios-heading" className="grid gap-4">
-        <h2 id="ratios-heading" className="font-serif text-3xl">
+        <h2 id="ratios-heading" className="font-heading text-3xl">
           Proportions
         </h2>
         {data.missing.length > 0 && (
@@ -130,7 +130,7 @@ export function FitReport({ data }: { data: FitReportData }) {
       </section>
 
       <section aria-labelledby="tailor-heading" className="grid gap-4">
-        <h2 id="tailor-heading" className="font-serif text-3xl">
+        <h2 id="tailor-heading" className="font-heading text-3xl">
           Tailoring queue
         </h2>
         {data.tailoring.length === 0 ? (
@@ -171,7 +171,7 @@ export function FitReport({ data }: { data: FitReportData }) {
 
       <section aria-labelledby="ease-heading" className="grid gap-4">
         <div className="flex flex-wrap items-baseline justify-between gap-2">
-          <h2 id="ease-heading" className="font-serif text-3xl">
+          <h2 id="ease-heading" className="font-heading text-3xl">
             Ease by garment
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -241,7 +241,7 @@ export function FitReport({ data }: { data: FitReportData }) {
                                   ({c.status === "ok" ? "good" : c.status})
                                 </span>
                                 {c.status !== "ok" && (
-                                  <span aria-hidden> · {c.status}</span>
+                                  <span aria-hidden>, {c.status}</span>
                                 )}
                               </span>
                               <EaseTape
@@ -256,7 +256,7 @@ export function FitReport({ data }: { data: FitReportData }) {
                               className="text-muted-foreground/60"
                               aria-label="not measured"
                             >
-                              –
+                              n/a
                             </span>
                           )}
                         </td>
@@ -285,7 +285,7 @@ function Ratio({
   return (
     <div className="grid gap-1 border-r border-border px-4 py-4 first:pl-0 last:border-r-0">
       <dt className="text-xs text-muted-foreground">{label}</dt>
-      <dd className="font-serif text-3xl tabular-nums">{value ?? "–"}</dd>
+      <dd className="font-heading text-3xl tabular-nums">{value ?? "–"}</dd>
       <dd className="text-xs text-muted-foreground">{hint}</dd>
     </div>
   );

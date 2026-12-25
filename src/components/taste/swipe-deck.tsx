@@ -125,11 +125,11 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
               <span>
                 Pair {index + 1} of {state.pairs.length}
               </span>
-              <span className="hidden sm:inline">← / → to pick · S to skip</span>
+              <span className="hidden sm:inline">← or → to pick, S to skip</span>
             </p>
             <div className="grid grid-cols-2 gap-4 sm:gap-8">
-              <Choice card={pair.a} side="Left" disabled={busy} onPick={() => void pick("a")} />
-              <Choice card={pair.b} side="Right" disabled={busy} onPick={() => void pick("b")} />
+              <Choice card={pair.a} side="Left" player="ember" disabled={busy} onPick={() => void pick("a")} />
+              <Choice card={pair.b} side="Right" player="acid" disabled={busy} onPick={() => void pick("b")} />
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="button" variant="outline" onClick={skip} disabled={busy}>
@@ -143,7 +143,7 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
           </>
         ) : state.pairs.length === 0 ? (
           <div className="grid max-w-xl gap-3 border-y border-border py-10">
-            <p className="font-serif text-2xl">Not enough to compare yet.</p>
+            <p className="font-heading text-2xl">Not enough to compare yet</p>
             <p className="text-sm text-muted-foreground">
               The deck is built from complete outfits in your closet (top, bottom and shoes). Add a few more garments, or pin references, then
               come back.{" "}
@@ -154,7 +154,7 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
           </div>
         ) : (
           <div className="grid max-w-xl gap-4 border-y border-border py-10">
-            <p className="font-serif text-2xl">That’s this round.</p>
+            <p className="font-heading text-2xl">That’s this round</p>
             <p className="text-sm text-muted-foreground">
               {toGo > 0 ? `${toGo} more picks and your taste starts shaping suggestions.` : "Your picks are already shaping outfit suggestions."}
             </p>
@@ -169,7 +169,7 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
 
       <aside className="grid content-start gap-6" aria-labelledby="taste-heading">
         <div className="grid gap-2">
-          <h2 id="taste-heading" className="font-serif text-2xl">
+          <h2 id="taste-heading" className="font-heading text-2xl">
             What you lean towards
           </h2>
           <p className="text-sm text-muted-foreground" aria-live="polite">
@@ -181,9 +181,9 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
                   ? `${state.count} picks. Your taste counts for ${Math.round(state.strength * 100)}% of its full say, reaching full strength at ${FULL}.`
                   : `${state.count} picks. Your taste is at full strength in outfit suggestions.`}
           </p>
-          <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+          <div className="h-1.5 overflow-hidden rounded-none bg-secondary" aria-hidden>
             <span
-              className="block h-full origin-left rounded-full bg-foreground transition-transform duration-300 ease-out motion-reduce:transition-none"
+              className="block h-full origin-left rounded-none bg-acid transition-transform duration-300 ease-out motion-reduce:transition-none"
               style={{ transform: `scaleX(${Math.min(1, state.count / FULL)})` }}
             />
           </div>
@@ -192,7 +192,7 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
           <ul className="grid gap-2">
             {state.traits.map((t) => (
               <li key={t.key} className="flex items-baseline justify-between gap-3 border-b border-border pb-2 text-sm">
-                <span className="first-letter:uppercase">{t.text}</span>
+                <span>{sentence(t.text)}</span>
                 <span className="text-xs text-muted-foreground">{Math.abs(t.weight) >= 1 ? "strong" : "slight"}</span>
               </li>
             ))}
@@ -222,7 +222,25 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
   );
 }
 
-function Choice({ card, side, disabled, onPick }: { card: DeckCard; side: string; disabled: boolean; onPick: () => void }) {
+/** The two looks are the two players: one keyed ember, one acid. Nothing else is drawn. */
+const PLAYER = {
+  ember: { bar: "border-t-ember", ink: "text-ember" },
+  acid: { bar: "border-t-acid", ink: "text-acid" },
+} as const;
+
+function Choice({
+  card,
+  side,
+  player,
+  disabled,
+  onPick,
+}: {
+  card: DeckCard;
+  side: string;
+  player: keyof typeof PLAYER;
+  disabled: boolean;
+  onPick: () => void;
+}) {
   return (
     <button
       type="button"
@@ -233,7 +251,12 @@ function Choice({ card, side, disabled, onPick }: { card: DeckCard; side: string
         "group grid content-start gap-3 rounded-sm text-left transition-opacity focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring disabled:opacity-60",
       )}
     >
-      <div className="relative h-[min(52vh,34rem)] overflow-hidden border border-border bg-card transition-colors group-hover:border-foreground/50">
+      <div
+        className={cn(
+          "crt relative h-[min(52vh,34rem)] overflow-hidden rounded-md border-2 border-t-4 border-border bg-well transition-colors group-hover:border-muted-foreground",
+          PLAYER[player].bar,
+        )}
+      >
         {card.kind === "ref" && card.imagePath ? (
           <Image src={mediaUrl(card.imagePath)} alt="" fill sizes="(min-width: 1024px) 30vw, 50vw" className="object-cover" />
         ) : (
@@ -251,11 +274,15 @@ function Choice({ card, side, disabled, onPick }: { card: DeckCard; side: string
         )}
       </div>
       <span className="grid gap-0.5">
-        <span className="text-sm font-medium group-hover:underline group-hover:underline-offset-4">This one</span>
+        <span className={cn("font-heading text-xl", PLAYER[player].ink)}>
+          {side === "Left" ? "← " : ""}This one{side === "Right" ? " →" : ""}
+        </span>
         <span className="line-clamp-2 text-xs text-muted-foreground">
-          {card.kind === "ref" ? `Reference · ${card.label}` : card.pieces.map((p) => p.name).join(" · ")}
+          {card.kind === "ref" ? `Reference: ${card.label}` : card.pieces.map((p) => p.name).join(", ")}
         </span>
       </span>
     </button>
   );
 }
+
+const sentence = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);

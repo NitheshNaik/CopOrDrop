@@ -86,7 +86,7 @@ export function NewCheckDialog({ label = "Check a garment" }: { label?: string }
       </DialogTrigger>
       <DialogContent className="max-h-[92dvh] overflow-y-auto overscroll-contain sm:max-w-3xl">
         <DialogHeader>
-          <DialogTitle className="text-3xl font-normal text-balance">Check before you buy</DialogTitle>
+          <DialogTitle className="text-3xl text-balance">Check before you buy</DialogTitle>
           <DialogDescription>
             A product photo, a category and a name are enough. Nothing is added to your closet unless you choose “Move to closet”.
           </DialogDescription>

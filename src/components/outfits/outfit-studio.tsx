@@ -151,8 +151,8 @@ export function OutfitStudio({
                 <label
                   key={o}
                   className={cn(
-                    "cursor-pointer rounded-full border px-3.5 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                    occasion === o ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
+                    "cursor-pointer rounded-none border-2 px-3.5 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                    occasion === o ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border hover:border-foreground/40",
                   )}
                 >
                   <input
@@ -268,7 +268,7 @@ export function OutfitStudio({
                   {current.stretch ? "Stretch pick: a combination you haven’t tried" : `Look ${active + 1} of ${result.outfits.filter((o) => !o.stretch).length}`}
                 </p>
                 <p className="flex items-baseline gap-2">
-                  <span className="font-serif text-6xl tabular-nums">{Math.round(current.score)}</span>
+                  <span className="figure text-6xl text-acid">{Math.round(current.score)}</span>
                   <span className="text-sm text-muted-foreground">/ 100 match</span>
                 </p>
               </div>
@@ -280,10 +280,10 @@ export function OutfitStudio({
                   return (
                     <div key={key} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 text-sm">
                       <dt className="text-muted-foreground">{label}</dt>
-                      <dd className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-                        {v !== null && <span className="block h-full rounded-full bg-foreground" style={{ width: `${Math.round(v * 100)}%` }} />}
+                      <dd className="h-1.5 overflow-hidden rounded-none bg-secondary" aria-hidden>
+                        {v !== null && <span className="block h-full rounded-none bg-acid" style={{ width: `${Math.round(v * 100)}%` }} />}
                       </dd>
-                      <dd className="text-right tabular-nums">{v === null ? <span className="text-muted-foreground">–</span> : Math.round(v * 100)}</dd>
+                      <dd className="text-right tabular-nums">{v === null ? <span className="text-muted-foreground">n/a</span> : Math.round(v * 100)}</dd>
                     </div>
                   );
                 })}

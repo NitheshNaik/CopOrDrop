@@ -70,8 +70,8 @@ export function ReferenceSettings({
             <label
               key={w}
               className={cn(
-                "cursor-pointer rounded-full border px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
-                weight === w ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
+                "cursor-pointer rounded-none border-2 px-3 py-1.5 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                weight === w ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border hover:border-foreground/40",
               )}
             >
               <input

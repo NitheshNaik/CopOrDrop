@@ -153,7 +153,7 @@ export function SizeChartHelper({
                 <fieldset className="flex flex-wrap gap-2">
                   <legend className="mb-1 text-sm font-medium">Your size</legend>
                   {chart.sizes.map((s, i) => (
-                    <label key={s.label + i} className="flex cursor-pointer items-center gap-1.5 rounded-full border border-border px-3 py-1 text-sm has-[:checked]:border-foreground has-[:checked]:bg-foreground has-[:checked]:text-background has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2">
+                    <label key={s.label + i} className="flex cursor-pointer items-center gap-1.5 rounded-none border-2 border-border px-3 py-1 text-sm has-[:checked]:border-primary has-[:checked]:bg-primary has-[:checked]:font-bold has-[:checked]:text-primary-foreground has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:focus-visible]:ring-offset-2">
                       <input type="radio" name={`${id}-size`} className="sr-only" checked={picked === i} onChange={() => setPicked(i)} />
                       {s.label}
                     </label>

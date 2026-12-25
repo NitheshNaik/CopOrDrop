@@ -31,7 +31,7 @@ import { SizeChartHelper } from "./size-chart-helper";
 import { useUnit } from "./use-unit";
 
 export const pillClass =
-  "h-auto min-h-9 rounded-full border border-border px-3.5 py-1.5 text-sm font-normal data-[state=on]:border-foreground data-[state=on]:bg-foreground data-[state=on]:text-background";
+  "h-auto min-h-9 rounded-none border-2 border-border px-3.5 py-1.5 text-sm font-normal data-[state=on]:border-primary data-[state=on]:bg-primary data-[state=on]:font-bold data-[state=on]:text-primary-foreground";
 
 type Errors = Record<string, string>;
 

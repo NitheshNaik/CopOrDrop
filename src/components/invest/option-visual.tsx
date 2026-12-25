@@ -17,7 +17,7 @@ export function OptionVisual({ option, size = "md" }: { option: Pick<OptionView,
   }
   return (
     <span className={cn("flex shrink-0 items-center justify-center rounded-sm bg-secondary", box)} aria-hidden>
-      <span className={cn("rounded-full ring-1 ring-black/10", size === "sm" ? "size-6" : "size-9")} style={{ backgroundColor: option.hex ?? "transparent" }} />
+      <span className={cn("rounded-full ring-1 ring-foreground/25", size === "sm" ? "size-6" : "size-9")} style={{ backgroundColor: option.hex ?? "transparent" }} />
     </span>
   );
 }
