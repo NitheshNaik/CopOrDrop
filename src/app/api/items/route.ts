@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { checkUpload, MAX_UPLOAD_BYTES, sha256Hex } from "@/lib/media/upload";
 import { crossSiteRejection, noStore, tooLarge } from "@/lib/http/guard";
+import { enqueueItemJobs } from "@/lib/ai/jobs";
 import { createItem, findLiveBySha, isUniqueViolation, storeOriginal } from "@/lib/wardrobe/mutations";
 import { fieldErrors, itemFieldsSchema } from "@/lib/wardrobe/validation";
 
@@ -49,6 +50,8 @@ export async function POST(req: Request) {
   const relativePath = await storeOriginal(bytes, sha, check.kind);
   try {
     const item = await createItem(parsed.data, { relativePath, sha });
+    // Cut-out + tagging run in the background; a queue problem must not fail the upload.
+    await enqueueItemJobs(item).catch((e: unknown) => console.error("could not queue AI jobs", e instanceof Error ? e.message : e));
     return NextResponse.json({ item: { id: item.id } }, { status: 201, headers: noStore });
   } catch (e) {
     if (isUniqueViolation(e)) {

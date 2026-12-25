@@ -6,6 +6,15 @@ export const EXPORT_FORMAT = "copordrop.wardrobe";
 export const EXPORT_VERSION = 1;
 
 const SHA = /^[0-9a-f]{64}$/;
+
+const paletteColorSchema = z
+  .object({
+    role: z.enum(["dominant", "accent"]),
+    hex: z.string().regex(/^#[0-9a-f]{6}$/i),
+    lab: z.object({ l: z.number(), a: z.number(), b: z.number() }).strict(),
+    share: z.number().min(0).max(1),
+  })
+  .strict();
 const isoDate = z.iso.datetime({ offset: true });
 
 export const exportItemSchema = z
@@ -20,7 +29,7 @@ export const exportItemSchema = z
         tailoring_note: z.string().nullable(),
         wear_test_status: z.string(),
         garment_specs: garmentSpecsSchema,
-        colors_lab: z.array(z.unknown()).default([]),
+        colors_lab: z.array(paletteColorSchema).max(8).default([]),
         original_image_path: z.string().regex(/^originals\/[0-9a-f]{64}\.(jpg|png|webp)$/),
         cutout_image_path: z.string().regex(/^cutouts\/[A-Za-z0-9._-]+$/).nullable(),
         image_sha256: z.string().regex(SHA),

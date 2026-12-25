@@ -27,6 +27,7 @@ import {
 } from "@/lib/wardrobe/taxonomy";
 import { cn } from "@/lib/utils";
 import { Field, selectClass } from "./field";
+import { SizeChartHelper } from "./size-chart-helper";
 import { useUnit } from "./use-unit";
 
 export const pillClass =
@@ -201,6 +202,13 @@ export function ItemDetailFields({
           <p className="text-sm text-muted-foreground">
             Measure the garment, not your body. Leave anything you don’t know blank.
           </p>
+          {fields.length > 0 && (
+            <SizeChartHelper
+              category={draft.category}
+              unit={draft.unit}
+              onUse={(m) => onChange({ ...draft, measurements: { ...draft.measurements, ...m } })}
+            />
+          )}
           <div className="grid gap-4 sm:grid-cols-2">
             {draft.category === "shoes" && (
               <div className="grid grid-cols-[6rem_1fr] gap-3">

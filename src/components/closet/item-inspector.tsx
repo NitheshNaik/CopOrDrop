@@ -17,12 +17,15 @@ import {
   CATEGORY_LABELS,
   FABRIC_OPTION_LABELS,
   OCCASION_LABELS,
-  SUB_CATEGORY_LABELS,
+  subCategoryLabel,
   VISUAL_WEIGHT_LABELS,
   WEAR_TEST_LABELS,
 } from "@/lib/wardrobe/taxonomy";
 import { formatLength } from "@/lib/wardrobe/units";
 import { FormError, ItemCoreFields, ItemDetailFields, focusFirstError, readErrors, useDraftInUnit } from "./item-form";
+import type { ItemAiStatus } from "@/lib/ai/jobs";
+import { AiPanel } from "./ai-panel";
+import { SwatchStrip } from "./swatch-strip";
 import { useUnit } from "./use-unit";
 import { useUnsavedChangesWarning } from "./use-unsaved-warning";
 
@@ -57,7 +60,9 @@ export function ItemInspector({
   item,
   filters,
   nextId,
+  ai,
 }: {
+  ai?: ItemAiStatus;
   item: WardrobeItem;
   filters: ClosetFilters;
   /** Item to select after a delete. */
@@ -66,6 +71,8 @@ export function ItemInspector({
   const router = useRouter();
   const [unit] = useUnit();
   const [editing, setEditing] = useState(false);
+  const [showOriginal, setShowOriginal] = useState(false);
+  const photo = showOriginal || !item.cutoutImagePath ? item.originalImagePath : item.cutoutImagePath;
   const [stored, setStored] = useState<ItemDraft>(() => draftFromItem(item, "cm"));
   const draft = useDraftInUnit(stored);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -184,8 +191,19 @@ export function ItemInspector({
       </div>
 
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-muted ring-1 ring-border">
-        <Image src={mediaUrl(item.originalImagePath)} alt={item.name} fill sizes="(min-width: 1024px) 420px, 100vw" loading="eager" className="object-contain p-3" />
+        <Image src={mediaUrl(photo)} alt={item.name} fill sizes="(min-width: 1024px) 420px, 100vw" loading="eager" className="object-contain p-3" />
       </div>
+      {item.cutoutImagePath && (
+        <button
+          type="button"
+          className="-mt-4 justify-self-start text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
+          onClick={() => setShowOriginal((v) => !v)}
+          aria-pressed={showOriginal}
+        >
+          {showOriginal ? "Show cut-out" : "Show original photo"}
+        </button>
+      )}
+      <SwatchStrip colors={item.colorsLab} />
 
       <h2 id="inspector-title" ref={titleRef} tabIndex={-1} className="text-3xl leading-tight font-normal text-balance break-words rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">
         {item.name}
@@ -218,7 +236,7 @@ export function ItemInspector({
           <dl className="divide-y divide-border border-y border-border">
             <Fact label="Category">
               {CATEGORY_LABELS[item.category]}
-              {item.subCategory ? ` · ${SUB_CATEGORY_LABELS[item.subCategory] ?? item.subCategory}` : ""}
+              {item.subCategory ? ` · ${subCategoryLabel(item.subCategory)}` : ""}
             </Fact>
             {item.occasionBands.length > 0 && (
               <Fact label="Occasions">{item.occasionBands.map((o) => OCCASION_LABELS[o]).join(", ")}</Fact>
@@ -262,6 +280,8 @@ export function ItemInspector({
               No measurements yet. Adding chest, length and the other key measurements lets fit suggestions work for this piece.
             </p>
           )}
+
+          <AiPanel item={item} status={ai} />
 
           <div className="flex flex-wrap gap-2">
             <Button onClick={startEdit}>Edit details</Button>

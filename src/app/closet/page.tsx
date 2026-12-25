@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { ClosetView } from "@/components/closet/closet-view";
+import { aiStatusForItems, applyFinishedJobs } from "@/lib/ai/jobs";
 import { parseClosetFilters } from "@/lib/wardrobe/filters";
 import { countLiveItems, getItem, isUuid, listItems } from "@/lib/wardrobe/queries";
 
@@ -16,11 +17,16 @@ export default async function ClosetPage({
   const filters = parseClosetFilters(params);
   const itemParam = Array.isArray(params.item) ? params.item[0] : params.item;
 
+  // Copy any finished AI results onto items before rendering (cheap when nothing is pending).
+  await applyFinishedJobs().catch((e: unknown) => console.error("applying AI results failed", e instanceof Error ? e.message : e));
   const [items, totalCount] = await Promise.all([listItems(filters), countLiveItems()]);
   // Keep a selection that is still visible; fall back to a direct lookup for deep links.
   const selected = isUuid(itemParam)
     ? (items.find((i) => i.id === itemParam) ?? (await getItem(itemParam)))
     : null;
 
-  return <ClosetView items={items} filters={filters} selected={selected} totalCount={totalCount} />;
+  const ids = [...new Set([...items.map((i) => i.id), ...(selected ? [selected.id] : [])])];
+  const aiStatus = await aiStatusForItems(ids);
+
+  return <ClosetView items={items} filters={filters} selected={selected} totalCount={totalCount} aiStatus={aiStatus} />;
 }

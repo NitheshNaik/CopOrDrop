@@ -47,6 +47,7 @@ describe("toExportItem / buildExport", () => {
       createdAt: new Date("2026-10-01T09:00:00.000Z"),
       updatedAt: new Date("2026-11-02T18:30:00.000Z"),
       deletedAt: null,
+      aiSuggestions: null,
     };
     expect(toExportItem(row)).toEqual(kurta);
     const out = buildExport([row], new Date("2026-12-22T10:00:00.000Z"));

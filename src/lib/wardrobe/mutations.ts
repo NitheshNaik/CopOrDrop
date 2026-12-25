@@ -6,6 +6,7 @@ import { wardrobeItems, type NewWardrobeItem, type WardrobeItem } from "@/lib/db
 import { resolveMediaPath } from "@/lib/media/paths";
 import type { ImageKind } from "@/lib/media/upload";
 import { originalPathFor } from "@/lib/media/upload";
+import { getPath, sameValue, untouchedAiPaths, type AiSuggestions } from "@/lib/ai/suggestions";
 import type { ExportItem } from "./export";
 import { confirmedFieldPaths, mergeConfirmed, withFitConfidence, type ItemFields } from "./validation";
 
@@ -69,16 +70,21 @@ export async function updateItem(id: string, fields: ItemFields): Promise<Wardro
   const db = getDb();
   return db.transaction(async (tx) => {
     const [current] = await tx
-      .select({ confirmed: wardrobeItems.userConfirmedFields })
+      .select({ confirmed: wardrobeItems.userConfirmedFields, aiSuggestions: wardrobeItems.aiSuggestions })
       .from(wardrobeItems)
       .where(and(eq(wardrobeItems.id, id), isNull(wardrobeItems.deletedAt)))
       .for("update");
     if (!current) return null;
+    const columns = fieldColumns(fields);
+    // AI-filled values the user left as they were stay suggestions, not confirmations.
+    const untouched = new Set(untouchedAiPaths(current, columns));
+    const newlyConfirmed = confirmedFieldPaths(fields).filter((p) => !untouched.has(p));
     const [row] = await tx
       .update(wardrobeItems)
       .set({
-        ...fieldColumns(fields),
-        userConfirmedFields: mergeConfirmed(current.confirmed, confirmedFieldPaths(fields)),
+        ...columns,
+        aiSuggestions: pruneSuggestions(current.aiSuggestions, untouched, columns),
+        userConfirmedFields: mergeConfirmed(current.confirmed, newlyConfirmed),
         userConfirmedTags: true,
         updatedAt: new Date(),
       })
@@ -86,6 +92,17 @@ export async function updateItem(id: string, fields: ItemFields): Promise<Wardro
       .returning();
     return row ?? null;
   });
+}
+
+function pruneSuggestions(
+  s: AiSuggestions | null,
+  untouched: Set<string>,
+  after: Parameters<typeof getPath>[0],
+): AiSuggestions | null {
+  if (!s) return null;
+  const filled = Object.fromEntries(Object.entries(s.filled).filter(([p]) => untouched.has(p)));
+  const proposals = Object.fromEntries(Object.entries(s.proposals).filter(([p, v]) => !sameValue(getPath(after, p), v)));
+  return { ...s, filled, proposals };
 }
 
 export async function softDeleteItem(id: string): Promise<boolean> {

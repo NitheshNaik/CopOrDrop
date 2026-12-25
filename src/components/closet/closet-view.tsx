@@ -1,7 +1,9 @@
 "use client";
 
 import { MotionConfig } from "motion/react";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
+import type { ItemAiStatus } from "@/lib/ai/jobs";
 import type { WardrobeItem } from "@/lib/db/schema";
 import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
 import { cn } from "@/lib/utils";
@@ -13,17 +15,48 @@ import { ItemInspector } from "./item-inspector";
 
 const isNarrow = () => window.matchMedia("(max-width: 1023px)").matches;
 
+const busy = (s: ItemAiStatus | undefined) =>
+  Boolean(s && Object.values(s).some((j) => j && (j.status === "queued" || j.status === "running")));
+
+/** While any visible item has AI work in flight, poll and refresh when results land. */
+function useAiPolling(aiStatus: Record<string, ItemAiStatus>) {
+  const router = useRouter();
+  const busyIds = Object.keys(aiStatus).filter((id) => busy(aiStatus[id]));
+  const key = busyIds.join(",");
+  useEffect(() => {
+    if (!key) return;
+    let cancelled = false;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/ai/status?ids=${key}`, { cache: "no-store" });
+        const body = (await res.json()) as { applied: number; statuses: Record<string, ItemAiStatus> };
+        const stillBusy = key.split(",").some((id) => busy(body.statuses[id]));
+        if (!cancelled && (body.applied > 0 || !stillBusy)) router.refresh();
+      } catch {
+        // Server restarting; try again next tick.
+      }
+    }, 2500);
+    return () => {
+      cancelled = true;
+      clearInterval(timer);
+    };
+  }, [key, router]);
+}
+
 export function ClosetView({
   items,
   filters,
   selected,
   totalCount,
+  aiStatus,
 }: {
   items: WardrobeItem[];
   filters: ClosetFilters;
   selected: WardrobeItem | null;
   totalCount: number;
+  aiStatus: Record<string, ItemAiStatus>;
 }) {
+  useAiPolling(aiStatus);
   const [pending, setPending] = useState(false);
   const onPendingChange = useCallback((p: boolean) => setPending(p), []);
   const listScroll = useRef(0);
@@ -105,6 +138,7 @@ export function ClosetView({
                       href={`/closet${filtersToSearch(filters, item.id)}`}
                       selected={item.id === selected?.id}
                       eager={i < 8}
+                      ai={aiStatus[item.id]}
                       onOpen={() => {
                         listScroll.current = window.scrollY;
                       }}
@@ -118,7 +152,7 @@ export function ClosetView({
 
         {selected && (
           <aside aria-label="Garment details" className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-            <ItemInspector key={selected.id} item={selected} filters={filters} nextId={nextId} />
+            <ItemInspector key={selected.id} item={selected} filters={filters} nextId={nextId} ai={aiStatus[selected.id]} />
           </aside>
         )}
       </div>

@@ -42,6 +42,10 @@ services:
     environment:
       MODEL_CACHE_DIR: /models
       MEDIA_DIR: /media
+      DATABASE_URL: postgres://${POSTGRES_USER:-copordrop}:${POSTGRES_PASSWORD:-copordrop_local}@db:5432/${POSTGRES_DB:-copordrop}
+      # Ollama runs natively on Windows (outside the WSL memory cap).
+      OLLAMA_URL: http://host.docker.internal:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen3-vl:4b-instruct-q4_K_M}
       # Windows bind mounts do not forward file-change events into WSL2.
       WATCHFILES_FORCE_POLLING: "true"
     command: ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "1", "--reload", "--reload-dir", "app"]
@@ -52,8 +56,13 @@ services:
       - ./media:/media
       # Single shared model-weight cache; weights are never baked into the image.
       - ./model_cache:/models
-    # Raised in Slice 2 when models are loaded.
-    mem_limit: 1g
+    depends_on:
+      db:
+        condition: service_healthy
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    # Room for the background-removal model; Ollama's memory is outside this cap.
+    mem_limit: 3g
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2).status == 200 else 1)"]
       interval: 10s

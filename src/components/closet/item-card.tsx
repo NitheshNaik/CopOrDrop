@@ -1,8 +1,10 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { WardrobeItem } from "@/lib/db/schema";
+import type { ItemAiStatus } from "@/lib/ai/jobs";
+import { JOB_LABELS } from "@/lib/ai/labels";
 import { mediaUrl } from "@/lib/media/url";
-import { CATEGORY_LABELS, SUB_CATEGORY_LABELS } from "@/lib/wardrobe/taxonomy";
+import { CATEGORY_LABELS, subCategoryLabel } from "@/lib/wardrobe/taxonomy";
 import { cn } from "@/lib/utils";
 
 export function ItemCard({
@@ -11,14 +13,18 @@ export function ItemCard({
   selected,
   eager,
   onOpen,
+  ai,
 }: {
   item: WardrobeItem;
   href: string;
   selected: boolean;
   eager: boolean;
   onOpen: () => void;
+  ai?: ItemAiStatus;
 }) {
-  const type = item.subCategory ? SUB_CATEGORY_LABELS[item.subCategory] ?? item.subCategory : null;
+  const working = (["cutout", "tag"] as const).find((k) => ai?.[k] && ["queued", "running"].includes(ai[k]!.status));
+  const failed = (["cutout", "tag"] as const).find((k) => ai?.[k]?.status === "failed");
+  const type = item.subCategory ? subCategoryLabel(item.subCategory) : null;
   const notes = [
     item.tailoringNote?.trim() ? "Needs tailoring" : null,
     item.wearTestStatus === "trial_30d" ? "30-day trial" : null,
@@ -46,7 +52,7 @@ export function ItemCard({
           )}
         >
           <Image
-            src={mediaUrl(item.originalImagePath)}
+            src={mediaUrl(item.cutoutImagePath ?? item.originalImagePath)}
             alt={item.name}
             fill
             sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
@@ -61,6 +67,8 @@ export function ItemCard({
             {type ? ` · ${type}` : ""}
           </p>
           {notes.length > 0 && <p className="text-xs text-oxblood">{notes.join(" · ")}</p>}
+          {working && <p className="text-xs text-muted-foreground">{JOB_LABELS[working].busy}</p>}
+          {!working && failed && <p className="text-xs text-destructive">{JOB_LABELS[failed].failed}</p>}
         </div>
       </Link>
     </li>

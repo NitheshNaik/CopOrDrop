@@ -1,40 +1,100 @@
+import logging
 import os
+import time
 from contextlib import asynccontextmanager
 from typing import Any, AsyncIterator
 
-from fastapi import FastAPI, HTTPException, Request
+import httpx
+from fastapi import FastAPI, Request
 
+from . import runner as runner_mod
 from .config import get_settings
-from .queue import JobQueue
+from .jobs.cutout import CutoutError, rembg_remover, run_cutout
+from .jobs.vision import VisionError, run_vision_json
+from .media import UnsafePathError
+from .models import SessionCache, rembg_session_factory
+from .runner import Runner
+from .store import ClaimedJob, PgJobStore
+
+logging.basicConfig(level=logging.INFO)
+runner_mod.SAFE_ERRORS = (CutoutError, VisionError, UnsafePathError, LookupError)
+
+
+def build_handlers(settings, sessions: SessionCache, client: httpx.Client) -> dict[str, Any]:
+    remove = rembg_remover(sessions)
+
+    def cutout(job: ClaimedJob) -> dict[str, Any]:
+        return run_cutout(job.input, job.model, media_dir=settings.media_dir, max_side=settings.cutout_max_side, remove=remove)
+
+    def vision(job: ClaimedJob) -> dict[str, Any]:
+        return run_vision_json(
+            job.input,
+            job.model,
+            media_dir=settings.media_dir,
+            max_side=settings.vision_max_side,
+            client=client,
+            ollama_url=settings.ollama_url,
+        )
+
+    return {"cutout": cutout, "tag": vision, "size_chart": vision}
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    queue = JobQueue(max_size=settings.queue_max_size, history_limit=settings.job_history_limit)
-    # Job handlers (cutout, tag, parse-size-chart) are registered in Slice 2.
-    await queue.start()
-    app.state.queue = queue
+    sessions = SessionCache(rembg_session_factory, settings.model_idle_s)
+    client = httpx.Client(timeout=settings.ollama_timeout_s)
+    store = PgJobStore(settings.database_url)
+    try:
+        recovered = await store.recover(settings.max_attempts)
+        if recovered:
+            logging.info("re-queued %s interrupted job(s)", recovered)
+    except Exception:  # noqa: BLE001 - start anyway; the runner retries the database
+        logging.exception("could not reach the database at startup")
+    runner = Runner(store, build_handlers(settings, sessions, client), poll_interval_s=settings.poll_interval_s, on_idle=sessions.evict_if_idle)
+    await runner.start()
+    app.state.runner = runner
+    app.state.sessions = sessions
+    app.state.ollama = {"checked": 0.0, "ok": False, "models": []}
     try:
         yield
     finally:
-        await queue.stop()
+        await runner.stop()
+        await store.close()
+        client.close()
 
 
-app = FastAPI(title="CopOrDrop AI Worker", version="0.1.0", lifespan=lifespan)
+app = FastAPI(title="CopOrDrop AI Worker", version="0.2.0", lifespan=lifespan)
 
 
 def _writable(path: str) -> bool:
     return os.path.isdir(path) and os.access(path, os.W_OK)
 
 
+async def _ollama_status(request: Request) -> dict[str, Any]:
+    cache = request.app.state.ollama
+    if time.monotonic() - cache["checked"] > 30:
+        settings = get_settings()
+        try:
+            async with httpx.AsyncClient(timeout=1.5) as client:
+                res = await client.get(f"{settings.ollama_url}/api/tags")
+            names = [m.get("name") for m in res.json().get("models", [])]
+            cache.update(ok=res.status_code == 200, models=names)
+        except Exception:  # noqa: BLE001
+            cache.update(ok=False, models=[])
+        cache["checked"] = time.monotonic()
+    settings = get_settings()
+    return {"reachable": cache["ok"], "model_installed": settings.ollama_model in cache["models"]}
+
+
 @app.get("/health")
 async def health(request: Request) -> dict[str, Any]:
     settings = get_settings()
-    queue: JobQueue = request.app.state.queue
     return {
         "status": "ok",
-        "queue": queue.stats(),
+        "queue": request.app.state.runner.stats(),
+        "cutout_model_loaded": request.app.state.sessions.loaded,
+        "ollama": await _ollama_status(request),
         "storage": {
             "model_cache_writable": _writable(settings.model_cache_dir),
             "media_writable": _writable(settings.media_dir),
@@ -42,10 +102,8 @@ async def health(request: Request) -> dict[str, Any]:
     }
 
 
-@app.get("/jobs/{job_id}")
-async def get_job(job_id: str, request: Request) -> dict[str, Any]:
-    queue: JobQueue = request.app.state.queue
-    job = queue.get(job_id)
-    if job is None:
-        raise HTTPException(status_code=404, detail="job not found")
-    return job.public()
+@app.post("/jobs/wake", status_code=202)
+async def wake(request: Request) -> dict[str, bool]:
+    """The app calls this after queueing jobs so they start without waiting for the next poll."""
+    request.app.state.runner.wake()
+    return {"ok": True}

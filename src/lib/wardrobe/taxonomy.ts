@@ -56,6 +56,11 @@ export const SUB_CATEGORY_LABELS: Record<string, string> = {
   boots: "Boots",
 };
 
+/** Label for a sub-category: known ones from the list, free text with underscores shown as spaces. */
+export function subCategoryLabel(value: string): string {
+  return SUB_CATEGORY_LABELS[value] ?? value.replace(/_/g, " ");
+}
+
 export const OCCASION_BANDS = [
   "daily_errand",
   "work_smart",
