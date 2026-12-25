@@ -36,13 +36,13 @@ export interface BoardActions {
  * cut-out keeps its own shape inside these, so pieces can sit flush against each other.
  */
 const SIZE: Record<Slot, { w: string; h: string }> = {
-  hat: { w: "26%", h: "4.5rem" },
-  layer: { w: "26%", h: "12rem" },
-  top: { w: "64%", h: "15rem" },
-  drape: { w: "26%", h: "12rem" },
-  bottom: { w: "54%", h: "20rem" },
-  socks: { w: "18%", h: "5rem" },
-  shoes: { w: "44%", h: "6.5rem" },
+  hat: { w: "26%", h: "4rem" },
+  layer: { w: "26%", h: "10.5rem" },
+  top: { w: "64%", h: "13rem" },
+  drape: { w: "26%", h: "10.5rem" },
+  bottom: { w: "54%", h: "17.5rem" },
+  socks: { w: "18%", h: "4.5rem" },
+  shoes: { w: "44%", h: "5.75rem" },
 };
 
 export function OutfitBoard({
@@ -86,27 +86,14 @@ export function OutfitBoard({
 
   // Rows touch: a small negative margin eats the cut-outs' own transparent padding.
   return (
-    <div className="grid w-full max-w-md gap-3">
-      <div className="flex flex-col items-center rounded-xl bg-paper-2 px-4 py-6" aria-busy={busy}>
+    <div className="grid w-full max-w-[25rem] gap-3">
+      <div className="flex flex-col items-center rounded-xl bg-paper-2 px-4 py-5" aria-busy={busy}>
         {piece("hat")}
-        <div className="flex w-full items-end justify-center gap-1">{[piece("layer"), piece("top"), piece("drape")]}</div>
-        <div className="-mt-2 flex w-full justify-center">{piece("bottom")}</div>
+        {/* The shirt hangs a little over the waistband (drawn on top), like a real flat lay. */}
+        <div className="relative z-[1] flex w-full items-end justify-center gap-1">{[piece("layer"), piece("top"), piece("drape")]}</div>
+        <div className="-mt-[44px] flex w-full justify-center">{piece("bottom")}</div>
         <div className="-mt-2 flex w-full items-start justify-center gap-1">{[piece("socks"), piece("shoes")]}</div>
       </div>
-
-      <ul className="grid gap-1 text-sm">
-        {BOARD_SLOTS.filter((slot) => outfit.pieces[slot]).map((slot) => {
-          const piece = outfit.pieces[slot]!;
-          return (
-            <li key={slot} className="flex min-w-0 items-baseline gap-2">
-              <span className="w-14 shrink-0 text-xs text-muted-foreground">{SLOT_LABELS[slot]}</span>
-              <span className="truncate">{piece.name}</span>
-              {piece.trial && <span className="shrink-0 text-xs text-oxblood">trial</span>}
-              {locks[slot] === piece.id && <Lock aria-label="locked" className="size-3 shrink-0 text-primary" />}
-            </li>
-          );
-        })}
-      </ul>
 
       {addable.length > 0 && (
         <div className="flex flex-wrap gap-2">
@@ -146,6 +133,57 @@ export function GhostCard({ ghost, className, compact, style }: { ghost: GhostVi
         {ghost.slot === "layer" || ghost.slot === "drape" ? "finishes" : "unlocks"} {plural(ghost.looks, "look")}, {formatInrRange(ghost.costInr)}
       </span>
     </Link>
+  );
+}
+
+/** The look's pieces by name (Top · Blue Shirt …), with trial and locked marks. */
+export function PieceList({ outfit, locks }: { outfit: OutfitView; locks: Partial<Record<Slot, string | null>> }) {
+  return (
+    <ul className="grid gap-1 text-sm">
+      {BOARD_SLOTS.filter((slot) => outfit.pieces[slot]).map((slot) => {
+        const piece = outfit.pieces[slot]!;
+        return (
+          <li key={slot} className="flex min-w-0 items-baseline gap-2">
+            <span className="w-14 shrink-0 text-xs text-muted-foreground">{SLOT_LABELS[slot]}</span>
+            <span className="truncate">{piece.name}</span>
+            {piece.trial && <span className="shrink-0 text-xs text-oxblood">trial</span>}
+            {locks[slot] === piece.id && <Lock aria-label="locked" className="size-3 shrink-0 text-primary" />}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+/**
+ * The look card in miniature, for the "Other looks" row: same stack and proportions as the full
+ * card (SIZE), heights scaled to the thumbnail. Purely visual; the button around it is the control.
+ */
+export function LookThumb({ outfit, scale = 0.275 }: { outfit: OutfitView; scale?: number }) {
+  const one = (slot: Slot) => {
+    const p = outfit.pieces[slot];
+    if (!p?.imagePath) return null;
+    return (
+      <span key={slot} className="flex justify-center" style={{ width: SIZE[slot].w }}>
+        <Image
+          src={garmentUrl(p.imagePath)}
+          alt=""
+          width={300}
+          height={400}
+          sizes="96px"
+          className="block h-auto w-auto max-w-full object-contain"
+          style={{ maxHeight: `calc(${SIZE[slot].h} * ${scale})` }}
+        />
+      </span>
+    );
+  };
+  return (
+    <span className="flex aspect-[5/7] w-full min-w-0 flex-col items-center justify-center overflow-hidden rounded-lg bg-paper-2 px-2 py-2">
+      {one("hat")}
+      <span className="relative z-[1] flex w-full items-end justify-center gap-0.5">{[one("layer"), one("top"), one("drape")]}</span>
+      <span className="-mt-[15px] flex w-full justify-center">{one("bottom")}</span>
+      <span className="-mt-0.5 flex w-full items-start justify-center gap-0.5">{[one("socks"), one("shoes")]}</span>
+    </span>
   );
 }
 

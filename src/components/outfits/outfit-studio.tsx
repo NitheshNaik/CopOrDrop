@@ -2,21 +2,19 @@
 
 import { RefreshCw, Shuffle } from "lucide-react";
 import { MotionConfig } from "motion/react";
-import Image from "next/image";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { slotBlockedReason } from "@/lib/engine/slots";
-import { garmentUrl } from "@/lib/media/url";
 import type { GenerateResult, OutfitView } from "@/lib/outfits/generate";
 import { cn } from "@/lib/utils";
 import { OCCASION_BANDS, OCCASION_LABELS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { PageHeader } from "@/components/page-header";
 import { SLOT_LABELS, SLOTS, type Slot, type StyleWeightKey } from "@/lib/wear/vocab";
 import { DoorLogDialog } from "./door-log-dialog";
-import { GhostCard, OutfitBoard } from "./outfit-board";
+import { GhostCard, LookThumb, OutfitBoard, PieceList } from "./outfit-board";
 import { WeatherBadge } from "./weather-badge";
 import { ToneIcon, WhyDrawer } from "./why-drawer";
 
@@ -238,7 +236,8 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
             )}
           </div>
         ) : (
-          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,25rem)_24rem] lg:gap-12 xl:grid-cols-[minmax(0,25rem)_24rem_minmax(0,1fr)]">
+            {/* Card | score and actions | other looks; below xl the other looks drop under the first two. */}
             <section aria-label="Current outfit" className="grid content-start gap-4">
               {result.missingSlots.length > 0 && (
                 <p className="text-sm text-oxblood">
@@ -254,7 +253,6 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
                 busy={busy}
                 actions={actions}
               />
-              <p className="text-xs text-muted-foreground">Hover a piece to swap it, lock it or take it off. Locked pieces stay put when you shuffle.</p>
             </section>
 
             <aside className="grid content-start gap-6">
@@ -312,49 +310,50 @@ export function OutfitStudio({ initial, initialOccasion, initialIgnore }: { init
                   {lockedCount ? `Shuffle around ${lockedCount} locked` : "Shuffle"}
                 </Button>
               </div>
-            </aside>
-          </div>
-        )}
 
-        {result.outfits.length > 1 && (
-          <section aria-labelledby="alt-heading" className="grid gap-3 border-t border-border pt-6">
-            <h2 id="alt-heading" className="text-sm font-medium">
-              Other looks
-            </h2>
-            <ul className="flex gap-3 overflow-x-auto pb-2">
-              {result.outfits.map((o, i) => (
-                <li key={o.key} className="shrink-0">
-                  <button
-                    type="button"
-                    aria-pressed={i === active}
-                    onClick={() => {
-                      setActive(i);
-                      setCurrent(o);
-                    }}
-                    className={cn(
-                      "grid w-44 gap-1.5 rounded-sm border p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
-                      i === active ? "border-foreground" : "border-border hover:border-foreground/40",
-                    )}
-                  >
-                    <span className="grid grid-cols-3 gap-1">
-                      {(["top", "bottom", "shoes"] as Slot[]).map((s) => {
-                        const p = o.pieces[s];
-                        return (
-                          <span key={s} className="relative aspect-square overflow-hidden rounded-sm bg-secondary">
-                            {p?.imagePath && <Image src={garmentUrl(p.imagePath)} alt="" fill sizes="56px" className="object-contain p-0.5 cutout-shadow" />}
-                          </span>
-                        );
-                      })}
-                    </span>
-                    <span className="flex items-baseline justify-between gap-2 text-xs">
-                      <span className="truncate">{o.stretch ? "Stretch: untried" : (o.pieces.top?.name ?? "Look")}</span>
-                      <span className="tabular-nums text-muted-foreground">{Math.round(o.score)}</span>
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
+              <div className="grid gap-3 border-t border-border pt-5">
+                <PieceList outfit={current} locks={locks} />
+                <p className="text-xs text-muted-foreground">Hover a piece to swap it, lock it or take it off. Locked pieces stay put when you shuffle.</p>
+              </div>
+            </aside>
+
+            {result.outfits.length > 1 && (
+              <section
+                aria-labelledby="alt-heading"
+                className="grid content-start gap-3 border-t border-border pt-6 lg:col-span-2 xl:col-span-1 xl:border-t-0 xl:pt-0"
+              >
+                <h2 id="alt-heading" className="font-sans text-xs font-normal tracking-normal text-muted-foreground">
+                  Other looks
+                </h2>
+                {/* Wraps into rows; the small inset keeps the cards' outline and offset shadow visible. */}
+                <ul className="grid grid-cols-3 gap-4 pr-1 pb-1">
+                  {result.outfits.map((o, i) => (
+                    <li key={o.key}>
+                      <button
+                        type="button"
+                        aria-pressed={i === active}
+                        onClick={() => {
+                          setActive(i);
+                          setCurrent(o);
+                        }}
+                        className={cn(
+                          // Same press surface as the buttons: outlined like "Why this works", filled like "Door log" when chosen.
+                          "press grid w-full grid-cols-[minmax(0,1fr)] gap-1.5 rounded-md border-2 border-foreground p-1.5 text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
+                          i === active ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
+                        )}
+                      >
+                        <LookThumb outfit={o} />
+                        <span className="flex items-baseline justify-between gap-2 px-1 text-xs">
+                          <span className="truncate">{o.stretch ? "Stretch: untried" : (o.pieces.top?.name ?? "Look")}</span>
+                          <span className={cn("tabular-nums", i === active ? "opacity-80" : "text-muted-foreground")}>{Math.round(o.score)}</span>
+                        </span>
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+          </div>
         )}
       </div>
     </MotionConfig>
