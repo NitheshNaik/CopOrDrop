@@ -146,13 +146,14 @@ export function OutfitStudio({
         <div className="grid gap-3 border-b border-border pb-5">
           <fieldset>
             <legend className="sr-only">Occasion</legend>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3">
               {OCCASION_BANDS.map((o) => (
                 <label
                   key={o}
                   className={cn(
-                    "cursor-pointer rounded-none border-2 px-3.5 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                    occasion === o ? "border-primary bg-primary font-bold text-primary-foreground" : "border-border hover:border-foreground/40",
+                    // Same press surface as the primary button: the chosen occasion is filled, the rest are outlined.
+                    "press inline-flex h-10 cursor-pointer items-center rounded-md border-2 border-foreground px-4 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                    occasion === o ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
                   )}
                 >
                   <input

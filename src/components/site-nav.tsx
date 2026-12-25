@@ -5,13 +5,14 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 
 const LINKS = [
-  { href: "/closet", label: "Closet" },
+  // Most used first: outfits daily, the closet when clothes change, the rest occasionally; Fit is set once.
   { href: "/outfits", label: "Outfits" },
-  { href: "/fit", label: "Fit" },
-  { href: "/invest", label: "Invest" },
+  { href: "/closet", label: "Closet" },
   { href: "/check", label: "Check a buy" },
   { href: "/references", label: "References" },
   { href: "/taste", label: "Taste" },
+  { href: "/invest", label: "Invest" },
+  { href: "/fit", label: "Fit" },
 ] as const;
 
 export function SiteNav() {
