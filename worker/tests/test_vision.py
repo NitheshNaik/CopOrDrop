@@ -71,6 +71,15 @@ def test_explains_missing_model_and_ollama_down(tmp_path):
         run(tmp_path, client_returning(status=404))
     with pytest.raises(VisionError, match="isn't running"):
         run(tmp_path, client_returning(raise_exc=httpx.ConnectError("refused")))
+    with pytest.raises(VisionError, match="lost contact"):
+        run(tmp_path, client_returning(raise_exc=httpx.RemoteProtocolError("dropped")))
+
+
+def test_explains_a_non_json_reply(tmp_path):
+    make_media(tmp_path)
+    bad = httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, text="<html>oops</html>")))
+    with pytest.raises(VisionError, match="wasn't JSON"):
+        run(tmp_path, bad)
 
 
 def test_requires_prompt_schema_and_input(tmp_path):

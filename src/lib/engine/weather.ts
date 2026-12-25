@@ -18,9 +18,23 @@ export interface WeatherSummary {
 const avg = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : NaN);
 const hourOf = (h: ForecastHour) => Number(h.time.slice(11, 13));
 
-/** Summarise the first day in the snapshot. Returns null if the hours don't cover it. */
-export function summarize(snapshot: ForecastSnapshot): WeatherSummary | null {
-  const date = snapshot.hours[0]?.time.slice(0, 10);
+/** "YYYY-MM-DD" for `now` in an IANA timezone (falls back to UTC if the zone is unknown). */
+export function localDate(now: Date, timeZone: string): string {
+  const fmt = (tz: string) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+  try {
+    return fmt(timeZone);
+  } catch {
+    return fmt("UTC");
+  }
+}
+
+/**
+ * Summarise one local day of the snapshot. With `now`, that day is today in the forecast's
+ * timezone, so a forecast saved yesterday (offline fallback, or fetched just before midnight)
+ * never scores today's outfits. Returns null if the hours don't cover the day.
+ */
+export function summarize(snapshot: ForecastSnapshot, now?: Date): WeatherSummary | null {
+  const date = now ? localDate(now, snapshot.timezone) : snapshot.hours[0]?.time.slice(0, 10);
   const today = snapshot.hours.filter((h) => h.time.startsWith(date ?? "-"));
   const day = today.filter((h) => hourOf(h) >= 10 && hourOf(h) <= 17);
   const evening = today.filter((h) => hourOf(h) >= 18 && hourOf(h) <= 22);

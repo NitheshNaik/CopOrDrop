@@ -33,11 +33,14 @@ class Runner:
         *,
         poll_interval_s: float = 3.0,
         on_idle: Callable[[], Any] | None = None,
+        on_orphan: Callable[[ClaimedJob, dict[str, Any]], Any] | None = None,
     ) -> None:
         self._store = store
         self._handlers = handlers
         self._poll = poll_interval_s
         self._on_idle = on_idle
+        self._on_orphan = on_orphan
+        self.orphans = 0
         self._wake = asyncio.Event()
         self._task: asyncio.Task[None] | None = None
         self.current: ClaimedJob | None = None
@@ -76,8 +79,16 @@ class Runner:
                 result = await handler(job)
             else:
                 result = await asyncio.to_thread(handler, job)
-            await self._store.succeed(job.id, result)
+            stored = await self._store.succeed(job.id, result)
             self.processed += 1
+            if stored is False:
+                # The job's owner was deleted while it ran: don't leave its output behind.
+                self.orphans += 1
+                if self._on_orphan:
+                    try:
+                        self._on_orphan(job, result)
+                    except Exception:  # noqa: BLE001 - cleanup is best effort
+                        log.warning("could not remove output of deleted job %s", job.id)
         except Exception as exc:  # noqa: BLE001 - a failed job must never stop the runner
             message = describe_error(exc)
             log.warning("job %s (%s) failed: %s", job.id, job.kind, message)

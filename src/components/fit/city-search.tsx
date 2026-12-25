@@ -22,6 +22,8 @@ export function CitySearch({ value, onChange }: { value: HomeLocation; onChange:
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Only the newest search may update the list: a slow earlier reply must not overwrite it.
+  const latest = useRef(0);
 
   useEffect(() => () => {
     if (timer.current) clearTimeout(timer.current);
@@ -30,6 +32,7 @@ export function CitySearch({ value, onChange }: { value: HomeLocation; onChange:
   const search = (q: string) => {
     setQuery(q);
     if (timer.current) clearTimeout(timer.current);
+    const seq = ++latest.current;
     if (q.trim().length < 2) {
       setPlaces([]);
       setStatus(null);
@@ -38,11 +41,12 @@ export function CitySearch({ value, onChange }: { value: HomeLocation; onChange:
     timer.current = setTimeout(async () => {
       try {
         const res = await fetch(`/api/geocode?q=${encodeURIComponent(q.trim())}`, { cache: "no-store" });
-        const body = (await res.json()) as { places: Place[]; error?: string };
-        setPlaces(body.places);
-        setStatus(body.error ?? (body.places.length ? null : "No matching places"));
+        const body = (await res.json()) as { places?: Place[]; error?: string };
+        if (seq !== latest.current) return;
+        setPlaces(body.places ?? []);
+        setStatus(body.error ?? (body.places?.length ? null : "No matching places"));
       } catch {
-        setStatus("City search is unavailable right now");
+        if (seq === latest.current) setStatus("City search is unavailable right now");
       }
     }, 350);
   };

@@ -118,3 +118,40 @@ def test_wake_interrupts_idle_wait():
         assert idle_calls >= 1
 
     asyncio.run(go())
+
+
+class GoneStore(FakeStore):
+    """The job row was deleted while the job ran."""
+
+    async def succeed(self, job_id, result):
+        return False
+
+
+def test_output_of_a_deleted_job_is_cleaned_up():
+    removed = []
+    r = Runner(GoneStore([job(1)]), {"cutout": lambda j: {"cutout_path": "cutouts/cand-x.png"}}, on_orphan=lambda j, res: removed.append(res["cutout_path"]))
+    asyncio.run(r.run_once())
+    assert removed == ["cutouts/cand-x.png"]
+    assert r.orphans == 1
+
+
+def test_a_live_job_is_never_treated_as_orphaned():
+    removed = []
+    r = Runner(FakeStore([job(1)]), {"cutout": lambda j: {"cutout_path": "cutouts/a.png"}}, on_orphan=lambda j, res: removed.append(1))
+    asyncio.run(r.run_once())
+    assert removed == []
+
+
+def test_remove_output_only_touches_cutouts(tmp_path):
+    from app.main import remove_output
+
+    (tmp_path / "cutouts").mkdir()
+    (tmp_path / "originals").mkdir()
+    cut = tmp_path / "cutouts" / "cand-x.png"
+    orig = tmp_path / "originals" / "a.jpg"
+    cut.write_bytes(b"x")
+    orig.write_bytes(b"x")
+    remove_output(str(tmp_path), {"cutout_path": "cutouts/cand-x.png"})
+    remove_output(str(tmp_path), {"cutout_path": "originals/a.jpg"})
+    remove_output(str(tmp_path), {"data": {}})
+    assert not cut.exists() and orig.exists()

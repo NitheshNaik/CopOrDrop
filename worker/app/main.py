@@ -11,7 +11,7 @@ from . import runner as runner_mod
 from .config import get_settings
 from .jobs.cutout import CutoutError, rembg_remover, run_cutout
 from .jobs.vision import VisionError, run_vision_json
-from .media import UnsafePathError
+from .media import UnsafePathError, resolve
 from .models import SessionCache, rembg_session_factory
 from .runner import Runner
 from .store import ClaimedJob, PgJobStore
@@ -40,6 +40,13 @@ def build_handlers(settings, sessions: SessionCache, client: httpx.Client) -> di
     return {"cutout": cutout, "tag": vision, "size_chart": vision, "reference_tag": vision}
 
 
+def remove_output(media_dir: str, result: dict[str, Any]) -> None:
+    """Delete a file a job wrote for an owner that no longer exists (cut-outs only)."""
+    rel = result.get("cutout_path")
+    if isinstance(rel, str) and rel.startswith("cutouts/"):
+        resolve(media_dir, rel).unlink(missing_ok=True)
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
@@ -52,7 +59,13 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
             logging.info("re-queued %s interrupted job(s)", recovered)
     except Exception:  # noqa: BLE001 - start anyway; the runner retries the database
         logging.exception("could not reach the database at startup")
-    runner = Runner(store, build_handlers(settings, sessions, client), poll_interval_s=settings.poll_interval_s, on_idle=sessions.evict_if_idle)
+    runner = Runner(
+        store,
+        build_handlers(settings, sessions, client),
+        poll_interval_s=settings.poll_interval_s,
+        on_idle=sessions.evict_if_idle,
+        on_orphan=lambda job, result: remove_output(settings.media_dir, result),
+    )
     await runner.start()
     app.state.runner = runner
     app.state.sessions = sessions

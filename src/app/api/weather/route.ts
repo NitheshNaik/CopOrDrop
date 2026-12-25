@@ -13,7 +13,7 @@ export async function GET() {
       status: reading.status,
       fetchedAt: reading.fetchedAt,
       locationLabel: reading.locationLabel,
-      summary: reading.snapshot ? summarize(reading.snapshot) : null,
+      summary: reading.snapshot ? summarize(reading.snapshot, new Date()) : null,
     },
     { headers: noStore },
   );

@@ -21,7 +21,7 @@ class ClaimedJob:
 
 class JobStore(Protocol):
     async def claim(self) -> ClaimedJob | None: ...
-    async def succeed(self, job_id: str, result: dict[str, Any]) -> None: ...
+    async def succeed(self, job_id: str, result: dict[str, Any]) -> bool | None: ...
     async def fail(self, job_id: str, error: str) -> None: ...
     async def recover(self, max_attempts: int) -> int: ...
 
@@ -60,12 +60,14 @@ class PgJobStore:
             return None
         return ClaimedJob(id=row["id"], kind=row["kind"], model=row["model"], input=row["input"] or {}, attempts=row["attempts"])
 
-    async def succeed(self, job_id: str, result: dict[str, Any]) -> None:
+    async def succeed(self, job_id: str, result: dict[str, Any]) -> bool:
+        """False when the job row is gone (its check or reference was deleted mid-run)."""
         conn = await self._connection()
-        await conn.execute(
+        cur = await conn.execute(
             "UPDATE ai_jobs SET status = 'succeeded', result = %s, error = NULL, finished_at = now() WHERE id = %s",
             (Jsonb(result), job_id),
         )
+        return cur.rowcount > 0
 
     async def fail(self, job_id: str, error: str) -> None:
         conn = await self._connection()

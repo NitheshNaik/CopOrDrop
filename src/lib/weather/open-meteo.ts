@@ -1,6 +1,7 @@
 // Weather behind a provider interface: Open-Meteo (free, no key), 30-minute cache, offline fallback.
 // Privacy: only rounded coordinates (2 decimals ≈ 1 km) or a typed city name ever leave the machine.
 import { z } from "zod";
+import { localDate } from "@/lib/engine/weather";
 import type { ForecastSnapshot, WeatherReading } from "./types";
 
 export const CACHE_MS = 30 * 60 * 1000;
@@ -73,7 +74,11 @@ export async function readWeather(opts: {
   if (lat === null || lon === null) return { snapshot: null, fetchedAt: null, status: "none", locationLabel: null };
   const key = locationKey(lat, lon);
   const cached = await store.get(key).catch(() => null);
-  if (cached && now.getTime() - cached.fetchedAt.getTime() < CACHE_MS) {
+  const coversToday = (f: ForecastSnapshot) => {
+    const today = localDate(now, f.timezone);
+    return f.hours.some((h) => h.time.startsWith(today));
+  };
+  if (cached && now.getTime() - cached.fetchedAt.getTime() < CACHE_MS && coversToday(cached.forecast)) {
     return { snapshot: cached.forecast, fetchedAt: cached.fetchedAt.toISOString(), status: "live", locationLabel: label };
   }
   try {

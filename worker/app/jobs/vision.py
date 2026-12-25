@@ -85,13 +85,18 @@ def run_vision_json(
         raise VisionError("Ollama isn't running on this PC (start the Ollama app)") from exc
     except httpx.TimeoutException as exc:
         raise VisionError("Ollama took too long to answer") from exc
+    except httpx.HTTPError as exc:  # dropped connection, protocol error…
+        raise VisionError("lost contact with Ollama while it was answering; try again") from exc
 
     if res.status_code == 404:
         raise VisionError(f"model not installed: run `ollama pull {model}`")
     if res.status_code >= 400:
         raise VisionError(f"Ollama error {res.status_code}")
 
-    content = res.json().get("message", {}).get("content", "")
+    try:
+        content = res.json().get("message", {}).get("content", "")
+    except ValueError as exc:
+        raise VisionError("Ollama sent a reply that wasn't JSON") from exc
     try:
         data = json.loads(content)
         jsonschema.validate(data, schema)

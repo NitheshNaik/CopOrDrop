@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { byName, WEATHER } from "./__fixtures__/fixtures";
-import { band, itemWeatherScore, rainSensitiveShoe, summarize } from "./weather";
+import { band, itemWeatherScore, localDate, rainSensitiveShoe, summarize } from "./weather";
 
 describe("summarize", () => {
   it("splits day and evening feels-like and takes the peak rain chance", () => {
@@ -12,6 +12,19 @@ describe("summarize", () => {
       precipProb: 5,
     });
     expect(summarize({ ...WEATHER.monsoon, hours: [] })).toBeNull();
+  });
+
+  it("only uses today's hours, in the forecast's own timezone", () => {
+    // Fixture hours are 2026-07-15 in Asia/Kolkata (UTC+5:30).
+    expect(summarize(WEATHER.monsoon, new Date("2026-07-15T06:00:00Z"))).toEqual(summarize(WEATHER.monsoon));
+    // 2026-07-15 20:00 UTC is already the 16th in India: yesterday's forecast must not be used.
+    expect(summarize(WEATHER.monsoon, new Date("2026-07-15T20:00:00Z"))).toBeNull();
+    expect(summarize(WEATHER.monsoon, new Date("2026-07-16T12:00:00Z"))).toBeNull();
+  });
+
+  it("falls back to UTC for an unknown timezone", () => {
+    expect(localDate(new Date("2026-07-15T23:30:00Z"), "Not/AZone")).toBe("2026-07-15");
+    expect(localDate(new Date("2026-07-15T23:30:00Z"), "Asia/Kolkata")).toBe("2026-07-16");
   });
 
   it("bands temperatures", () => {

@@ -104,7 +104,7 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
   const chosen = req.inspiredBy ? usableRefs.find((r) => r.id === req.inspiredBy) : undefined;
   const chosenSig = chosen ? effectiveSignature(chosen) : null;
   const reading = await homeWeather(profile, now);
-  const summary = reading.snapshot ? summarize(reading.snapshot) : null;
+  const summary = reading.snapshot ? summarize(reading.snapshot, now) : null;
   const items = rows.map(toEngineItem);
   const body = toBodyMeasurements(profile);
 

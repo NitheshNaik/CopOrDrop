@@ -62,6 +62,14 @@ describe("readWeather", () => {
     expect(calls.n).toBe(0);
   });
 
+  it("refetches a fresh-looking cache that is for another day (just after midnight)", async () => {
+    const calls = { n: 0 };
+    const nextDay = new Date(NOW.getTime() + 24 * 3600_000);
+    const store = memoryStore({ fetchedAt: new Date(nextDay.getTime() - 60_000), forecast: snapshot });
+    await readWeather({ ...base, provider: okProvider(calls), store, now: nextDay });
+    expect(calls.n).toBe(1);
+  });
+
   it("refreshes after 30 minutes and stores the result", async () => {
     const calls = { n: 0 };
     const store = memoryStore({ fetchedAt: new Date(NOW.getTime() - CACHE_MS - 1), forecast: snapshot });
