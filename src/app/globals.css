@@ -1,5 +1,5 @@
 /* Hallmark · shape: app screen · genre: playful · theme: Arcade (by request), custom colourway · redesign: full · scope: app
- * nav: edge-aligned bar, Bungee wordmark, links underlined in the answer ink · signature: the verdict figure in Silkscreen, lead and answer taking turns · states: empty, loading, error, selected, disabled · arcade: ivory-oxblood/grille
+ * nav: edge-aligned bar, Bungee wordmark, links underlined in the answer ink · signature: the verdict figure in Silkscreen, lead and answer taking turns · states: empty, loading, error, selected, disabled · arcade: ivory-oxblood, no screen
  * axes: light/pixel/ivory-oxblood · posture: full-palette · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P3 H3 E3 S2 R3 V3 · weakest: S, the garments are the pictures, so the screen texture sits only on garment wells and never tints them */
 /* Note: the owner found the dark grounds tiring, so the Arcade system runs on ivory paper with oxblood leading and olive answering. */
@@ -26,11 +26,6 @@
   --lead: oklch(45% 0.13 25);
   --answer: oklch(52% 0.09 125);
   --accent-ink: oklch(97% 0.008 85);
-  /* The screen texture and the title's chromatic edge, kept faint on paper. */
-  --crt-r: oklch(62% 0.11 35);
-  --crt-g: oklch(74% 0.09 140);
-  --crt-b: oklch(60% 0.09 250);
-  --crt-c: oklch(74% 0.06 200);
   --shade: oklch(25% 0.012 60);
   /* Errors run brighter and redder than the oxblood lead. */
   --error: oklch(52% 0.2 29);
@@ -111,7 +106,7 @@
   line-height: 1.05;
 }
 
-/* The display line: Bungee capitals split in RGB. One per screen. */
+/* The display line: Bungee capitals. On ivory paper the RGB split read as a misprint, so it is off. */
 @utility display {
   font-family: var(--font-display);
   font-weight: 400;
@@ -120,9 +115,6 @@
   letter-spacing: 0;
   overflow-wrap: break-word;
   min-width: 0;
-  text-shadow:
-    -1.5px 0 0 var(--crt-r),
-    1.5px 0 0 var(--crt-c);
 }
 
 /* Figures: Silkscreen, 40px and up only. */
@@ -152,25 +144,11 @@
   }
 }
 
-/* The screen: 1px RGB grille and a scanline, static, over garment wells. Never under running text. */
 @utility crt {
+  /* Garment well wrapper. The scanline texture read as grime on light tiles, so only the
+   * stacking context stays (overlay controls sit at z-10 above the photo). */
   position: relative;
   isolation: isolate;
-  &::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    z-index: 1;
-    pointer-events: none;
-    background-image:
-      repeating-linear-gradient(
-        to right,
-        color-mix(in oklab, var(--crt-r) 4%, transparent) 0 1px,
-        color-mix(in oklab, var(--crt-g) 4%, transparent) 1px 2px,
-        color-mix(in oklab, var(--crt-b) 4%, transparent) 2px 3px
-      ),
-      repeating-linear-gradient(to bottom, transparent 0 2px, color-mix(in oklab, var(--shade) 12%, transparent) 2px 3px);
-  }
 }
 
 @layer base {

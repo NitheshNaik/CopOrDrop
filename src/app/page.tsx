@@ -37,7 +37,7 @@ export default function Home() {
           <h1 id="hero-title" className="display max-w-[12ch] text-6xl sm:text-7xl xl:text-8xl">
             Cop it or drop it
           </h1>
-          <p className="max-w-[36ch] text-lg text-pretty text-ink-2">A wardrobe and stylist that runs on your laptop, kurtas to chinos.</p>
+          <p className="max-w-[36ch] text-lg text-pretty text-ink-2">An AI wardrobe and stylist that runs on your laptop.</p>
           <div className="flex flex-wrap gap-4 pt-2">
             <Button asChild size="lg">
               <Link href="/closet">Open your closet</Link>
@@ -122,7 +122,7 @@ export default function Home() {
 
       <footer className="grid gap-6 border-t-2 border-border pt-10 sm:grid-cols-[1fr_auto] sm:items-end">
         <div className="grid gap-2">
-          <p className="font-display text-3xl uppercase">CopOrDrop</p>
+          <p className="font-heading text-3xl">CopOrDrop</p>
           <p className="max-w-[52ch] text-sm text-muted-foreground">
             Next.js and Postgres with pgvector, a Python worker and a vision model running in Ollama, all on one machine.
           </p>

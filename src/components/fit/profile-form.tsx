@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Field, selectClass } from "@/components/closet/field";
 import { focusFirstError } from "@/components/closet/item-form";
 import { useUnsavedChangesWarning } from "@/components/closet/use-unsaved-warning";
+import { UnitToggle } from "@/components/closet/unit-toggle";
 import { useUnit } from "@/components/closet/use-unit";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -146,9 +147,11 @@ export function ProfileForm({ profile }: { profile: BodyProfile | null }) {
     <form ref={formRef} onSubmit={save} noValidate className="grid gap-8">
       <fieldset className="grid gap-4">
         <legend className="mb-2 font-heading text-2xl">Measurements</legend>
-        <p className="-mt-2 text-sm text-muted-foreground">
-          Measure over light clothing, tape snug but not tight. Lengths in {unitLabel}; switch units at the top right.
-        </p>
+        <div className="-mt-2 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="text-sm text-muted-foreground">Measure over light clothing, tape snug but not tight.</p>
+          {/* The app-wide cm/in preference: garment measurements in the closet follow it too. */}
+          <UnitToggle />
+        </div>
         <div className="grid grid-cols-2 gap-x-4 gap-y-4">
           {BODY_FIELDS.map((f) => (
             <Field key={f.key} path={f.key} label={`${f.label}${f.required ? "" : " (optional)"}`} hint={f.hint} error={errors[f.key]}>
