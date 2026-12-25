@@ -22,7 +22,7 @@ import {
   WEAR_TEST_LABELS,
 } from "@/lib/wardrobe/taxonomy";
 import { formatLength } from "@/lib/wardrobe/units";
-import { FormError, ItemCoreFields, ItemDetailFields, focusFirstError, readErrors, useDraftInUnit } from "./item-form";
+import { FormError, ItemCoreFields, ItemDetailFields, focusField, focusFirstError, readErrors, useDraftInUnit } from "./item-form";
 import type { ItemAiStatus } from "@/lib/ai/jobs";
 import { AiPanel } from "./ai-panel";
 import { PhotoModeChoice } from "./photo-mode-choice";
@@ -115,10 +115,13 @@ export function ItemInspector({
       router.refresh();
     });
 
-  function startEdit() {
+  function startEdit(focusPath?: string) {
     setStored(draftFromItem(item, unit));
     setErrors({});
     setEditing(true);
+    // From an AI suggestion's "Edit": jump to that field once the form is on screen.
+    if (focusPath)
+      requestAnimationFrame(() => requestAnimationFrame(() => focusField(formRef.current, focusPath)));
   }
 
   async function save(e: React.FormEvent) {
@@ -308,10 +311,10 @@ export function ItemInspector({
             </p>
           )}
 
-          <AiPanel item={item} status={ai} />
+          <AiPanel item={item} status={ai} onEdit={startEdit} />
 
           <div className="flex flex-wrap gap-2">
-            <Button onClick={startEdit}>Edit details</Button>
+            <Button onClick={() => startEdit()}>Edit details</Button>
             <Button variant="ghost" className="text-destructive hover:text-destructive" onClick={remove} disabled={busy}>
               Delete
             </Button>

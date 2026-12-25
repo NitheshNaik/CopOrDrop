@@ -160,6 +160,28 @@ export function acceptSuggestion(item: TaggableItem, path: string) {
   };
 }
 
+/**
+ * Accept several at once (e.g. "Keep all"): each value is applied and its field confirmed, the
+ * same as accepting them one by one. `which` picks the AI fills, the proposals, or both.
+ */
+export function acceptAllSuggestions(item: TaggableItem, which: "filled" | "proposals" | "all" = "all") {
+  const s = item.aiSuggestions;
+  if (!s) return null;
+  const paths = [
+    ...(which !== "proposals" ? Object.keys(s.filled) : []),
+    ...(which !== "filled" ? Object.keys(s.proposals) : []),
+  ];
+  if (!paths.length) return null;
+  let patch: ItemPatch = {};
+  for (const path of paths) patch = setPath(item, patch, path, (s.proposals[path] ?? s.filled[path])!);
+  const drop = (rec: Record<string, SuggestionValue>) => Object.fromEntries(Object.entries(rec).filter(([p]) => !paths.includes(p)));
+  return {
+    patch,
+    confirmed: [...new Set([...item.userConfirmedFields, ...paths])].sort(),
+    suggestions: { ...s, filled: drop(s.filled), proposals: drop(s.proposals) },
+  };
+}
+
 /** Dismiss: undo an AI fill (clear the field) or drop a proposal. */
 export function dismissSuggestion(item: TaggableItem, path: string) {
   const s = item.aiSuggestions;

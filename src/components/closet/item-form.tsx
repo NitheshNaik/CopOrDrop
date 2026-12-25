@@ -26,7 +26,7 @@ import {
   isCategory,
 } from "@/lib/wardrobe/taxonomy";
 import { cn } from "@/lib/utils";
-import { Field, selectClass } from "./field";
+import { Field, fieldId, selectClass } from "./field";
 import { SizeChartHelper } from "./size-chart-helper";
 import { useUnit } from "./use-unit";
 
@@ -125,7 +125,7 @@ export function ItemCoreFields({
         )}
       </div>
 
-      <fieldset className="grid gap-2">
+      <fieldset id={fieldId("occasion_bands")} className="grid gap-2">
         <legend className="mb-1 text-sm font-medium">Occasions</legend>
         <ToggleGroup
           type="multiple"
@@ -335,6 +335,15 @@ export function FormError({ message }: { message?: string }) {
 }
 
 /** Focus the first invalid control after errors render. */
+/** Scroll to a field by its path and focus it (a group of buttons focuses its first button). */
+export function focusField(container: HTMLElement | null, path: string) {
+  const el = container?.querySelector<HTMLElement>(`#${fieldId(path)}`);
+  if (!el) return;
+  el.scrollIntoView({ block: "center", behavior: "smooth" });
+  const target = el.matches("input, select, textarea, button") ? el : el.querySelector<HTMLElement>("input, select, textarea, button");
+  target?.focus({ preventScroll: true });
+}
+
 export function focusFirstError(container: HTMLElement | null) {
   requestAnimationFrame(() => {
     const el = container?.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid="true"] button');

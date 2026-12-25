@@ -10,7 +10,16 @@ import { JOB_LABELS, SUGGESTION_LABELS, formatSuggestion } from "@/lib/ai/labels
 import { getPath, type AiSuggestions } from "@/lib/ai/suggestions";
 import type { WardrobeItem } from "@/lib/db/schema";
 
-export function AiPanel({ item, status }: { item: WardrobeItem; status: ItemAiStatus | undefined }) {
+export function AiPanel({
+  item,
+  status,
+  onEdit,
+}: {
+  item: WardrobeItem;
+  status: ItemAiStatus | undefined;
+  /** Open the edit form at this field. */
+  onEdit: (path: string) => void;
+}) {
   const router = useRouter();
   const [busy, setBusy] = useState<string | null>(null);
   const [, startTransition] = useTransition();
@@ -20,13 +29,13 @@ export function AiPanel({ item, status }: { item: WardrobeItem; status: ItemAiSt
   const running = (["cutout", "tag"] as const).filter((k) => status?.[k] && ["queued", "running"].includes(status[k]!.status));
   const failed = (["cutout", "tag"] as const).filter((k) => status?.[k]?.status === "failed");
 
-  async function act(path: string, action: "accept" | "dismiss") {
-    setBusy(path + action);
+  async function act(body: { path: string; action: "accept" | "dismiss" } | { action: "accept_all"; which: "filled" | "proposals" }) {
+    setBusy("path" in body ? body.path + body.action : body.action + body.which);
     try {
       const res = await fetch(`/api/items/${item.id}/ai/suggestions`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ path, action }),
+        body: JSON.stringify(body),
       });
       if (!res.ok) toast.error("Couldn’t update that suggestion. Refresh and try again.");
       startTransition(() => router.refresh());
@@ -85,9 +94,16 @@ export function AiPanel({ item, status }: { item: WardrobeItem; status: ItemAiSt
 
       {filled.length > 0 && (
         <div className="grid gap-1">
-          <p className="text-sm text-muted-foreground">
-            Filled in by AI{s ? ` (${s.confidence} confidence)` : ""}. Accept to keep, or dismiss to clear.
-          </p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">
+              Filled in by AI{s ? ` (${s.confidence} confidence)` : ""}. Keep it, or edit it to fix.
+            </p>
+            {filled.length > 1 && (
+              <Button size="xs" disabled={busy !== null} onClick={() => act({ action: "accept_all", which: "filled" })}>
+                Keep all
+              </Button>
+            )}
+          </div>
           <ul className="divide-y divide-border">
             {filled.map(([path, value]) => (
               <li key={path} className="flex flex-wrap items-center justify-between gap-2 py-2 text-sm">
@@ -96,11 +112,11 @@ export function AiPanel({ item, status }: { item: WardrobeItem; status: ItemAiSt
                   {formatSuggestion(path, value)}
                 </span>
                 <span className="flex gap-1">
-                  <Button size="xs" variant="outline" disabled={busy !== null} onClick={() => act(path, "accept")}>
-                    Accept
+                  <Button size="xs" variant="outline" disabled={busy !== null} onClick={() => act({ path, action: "accept" })}>
+                    Keep
                   </Button>
-                  <Button size="xs" variant="ghost" disabled={busy !== null} onClick={() => act(path, "dismiss")}>
-                    Dismiss
+                  <Button size="xs" variant="ghost" disabled={busy !== null} onClick={() => onEdit(path)}>
+                    Edit
                   </Button>
                 </span>
               </li>
@@ -111,7 +127,14 @@ export function AiPanel({ item, status }: { item: WardrobeItem; status: ItemAiSt
 
       {proposals.length > 0 && (
         <div className="grid gap-1">
-          <p className="text-sm text-muted-foreground">The AI sees these differently. Your values stay unless you switch.</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-sm text-muted-foreground">The AI sees these differently. Your values stay unless you switch.</p>
+            {proposals.length > 1 && (
+              <Button size="xs" variant="outline" disabled={busy !== null} onClick={() => act({ action: "accept_all", which: "proposals" })}>
+                Use all AI values
+              </Button>
+            )}
+          </div>
           <ul className="divide-y divide-border">
             {proposals.map(([path, value]) => (
               <li key={path} className="grid gap-1.5 py-2 text-sm">
@@ -120,10 +143,10 @@ export function AiPanel({ item, status }: { item: WardrobeItem; status: ItemAiSt
                   yours is {formatSuggestion(path, getPath(item, path))}; AI suggests {formatSuggestion(path, value)}
                 </span>
                 <span className="flex gap-1">
-                  <Button size="xs" variant="outline" disabled={busy !== null} onClick={() => act(path, "accept")}>
+                  <Button size="xs" variant="outline" disabled={busy !== null} onClick={() => act({ path, action: "accept" })}>
                     Use AI value
                   </Button>
-                  <Button size="xs" variant="ghost" disabled={busy !== null} onClick={() => act(path, "dismiss")}>
+                  <Button size="xs" variant="ghost" disabled={busy !== null} onClick={() => act({ path, action: "dismiss" })}>
                     Keep mine
                   </Button>
                 </span>

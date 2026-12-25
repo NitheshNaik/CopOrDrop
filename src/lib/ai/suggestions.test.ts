@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { GarmentSpecs } from "@/lib/wardrobe/validation";
-import { acceptSuggestion, dismissSuggestion, planTagApplication, untouchedAiPaths, type TaggableItem } from "./suggestions";
+import { acceptAllSuggestions, acceptSuggestion, dismissSuggestion, planTagApplication, untouchedAiPaths, type TaggableItem } from "./suggestions";
 import type { TagResult } from "./tag-schema";
 
 const specs = (fabric: Partial<GarmentSpecs["fabric"]> = {}): GarmentSpecs => ({
@@ -136,5 +136,36 @@ describe("untouchedAiPaths", () => {
     const untouched = untouchedAiPaths({ aiSuggestions: suggestions }, after);
     expect(untouched).not.toContain("craft_origin");
     expect(untouched).toContain("visual_weight");
+  });
+});
+
+describe("acceptAllSuggestions (Keep all)", () => {
+  const applied = () => {
+    const base = item({ craftOrigin: "khadi", userConfirmedFields: ["craft_origin"] });
+    const { patch, suggestions } = planTagApplication(base, tag, "m", NOW);
+    return { ...base, ...patch, aiSuggestions: suggestions };
+  };
+
+  it("keeps every AI fill, confirms them, and leaves the user's own values and proposals alone", () => {
+    const r = acceptAllSuggestions(applied(), "filled")!;
+    expect(r.suggestions.filled).toEqual({});
+    expect(r.suggestions.proposals).toEqual({ craft_origin: "kalamkari" });
+    expect(r.patch.craftOrigin).toBeUndefined();
+    expect(r.patch.visualWeight).toBe("block_print");
+    // All fabric fields land together on one garment_specs patch.
+    expect(r.patch.garmentSpecs?.fabric).toMatchObject({ primary: "cotton", weight_tier: "light", stretch: "none", drape: "fluid" });
+    expect(r.confirmed).toEqual(expect.arrayContaining(["visual_weight", "occasion_bands", "garment_specs.fabric.drape", "craft_origin"]));
+  });
+
+  it("with proposals, the AI values replace the user's", () => {
+    const r = acceptAllSuggestions(applied(), "all")!;
+    expect(r.patch.craftOrigin).toBe("kalamkari");
+    expect(r.suggestions.filled).toEqual({});
+    expect(r.suggestions.proposals).toEqual({});
+  });
+
+  it("does nothing when there is nothing to keep", () => {
+    expect(acceptAllSuggestions(item())).toBeNull();
+    expect(acceptAllSuggestions({ ...applied(), aiSuggestions: { ...applied().aiSuggestions!, filled: {} } }, "filled")).toBeNull();
   });
 });

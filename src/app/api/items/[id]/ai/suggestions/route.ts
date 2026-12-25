@@ -1,7 +1,7 @@
 import { and, eq, isNull } from "drizzle-orm";
 import { NextResponse } from "next/server";
 import { z } from "zod";
-import { acceptSuggestion, dismissSuggestion, SUGGESTION_PATHS } from "@/lib/ai/suggestions";
+import { acceptAllSuggestions, acceptSuggestion, dismissSuggestion, SUGGESTION_PATHS } from "@/lib/ai/suggestions";
 import { getDb } from "@/lib/db/client";
 import { wardrobeItems, type WardrobeItem } from "@/lib/db/schema";
 import { crossSiteRejection, noStore } from "@/lib/http/guard";
@@ -10,10 +10,14 @@ import { withFitConfidence } from "@/lib/wardrobe/validation";
 
 export const dynamic = "force-dynamic";
 
-const bodySchema = z.object({
-  path: z.enum(SUGGESTION_PATHS as [string, ...string[]]),
-  action: z.enum(["accept", "dismiss"]),
-});
+const bodySchema = z.union([
+  z.object({
+    path: z.enum(SUGGESTION_PATHS as [string, ...string[]]),
+    action: z.enum(["accept", "dismiss"]),
+  }),
+  // "Keep all": every AI fill, every proposal, or both.
+  z.object({ action: z.literal("accept_all"), which: z.enum(["filled", "proposals", "all"]).default("all") }),
+]);
 
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const blocked = crossSiteRejection(req);
@@ -23,7 +27,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   if (!isUuid(id) || !body.success) {
     return NextResponse.json({ error: "Invalid request" }, { status: 400, headers: noStore });
   }
-  const { path, action } = body.data;
+  const input = body.data;
 
   const ok = await getDb().transaction(async (tx) => {
     const [item] = await tx
@@ -32,7 +36,12 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
       .where(and(eq(wardrobeItems.id, id), isNull(wardrobeItems.deletedAt)))
       .for("update");
     if (!item) return false;
-    const r = action === "accept" ? acceptSuggestion(item, path) : dismissSuggestion(item, path);
+    const r =
+      input.action === "accept_all"
+        ? acceptAllSuggestions(item, input.which)
+        : input.action === "accept"
+          ? acceptSuggestion(item, input.path)
+          : dismissSuggestion(item, input.path);
     if (!r) return false;
     const patch = r.patch;
     await tx
