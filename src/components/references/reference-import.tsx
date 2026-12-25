@@ -1,18 +1,20 @@
 "use client";
 
-import { FolderInput } from "lucide-react";
+import { FolderInput, Link2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
 import { importablePhotos, labelFromFilename } from "@/lib/references/import-name";
 import { cn } from "@/lib/utils";
 
 const MAX_BYTES = 25 * 1024 * 1024;
 
 type Status = "waiting" | "adding" | "added" | "duplicate" | "failed" | "stopped";
+type Source = { kind: "file"; file: File } | { kind: "pin"; imageUrl: string };
 interface Row {
-  file: File;
+  source: Source;
   path: string;
   label: string;
   status: Status;
@@ -60,9 +62,14 @@ const STATUS_TEXT: Record<Status, string> = {
   stopped: "Not added",
 };
 
-export function FolderImport() {
+export function ReferenceImport() {
   const router = useRouter();
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<"list" | "link">("list");
+  const [link, setLink] = useState("");
+  const [linkError, setLinkError] = useState<string | null>(null);
+  const [finding, setFinding] = useState(false);
+  const [boardTitle, setBoardTitle] = useState<string | null>(null);
   const [rows, setRows] = useState<Row[]>([]);
   const [skipped, setSkipped] = useState(0);
   const [running, setRunning] = useState(false);
@@ -85,10 +92,12 @@ export function FolderImport() {
     setRows(
       photos.map(({ file, path }, i) => {
         const tooBig = file.size > MAX_BYTES;
-        return { file, path, label: labelFromFilename(file.name, i), status: tooBig ? "failed" : "waiting", message: tooBig ? "Larger than 25 MB" : undefined };
+        return { source: { kind: "file", file }, path, label: labelFromFilename(file.name, i), status: tooBig ? "failed" : "waiting", message: tooBig ? "Larger than 25 MB" : undefined };
       }),
     );
     setSkipped(other.length);
+    setBoardTitle(null);
+    setMode("list");
     setOpen(true);
   }, []);
   const fromInput = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -137,10 +146,21 @@ export function FolderImport() {
       }
       set(i, { status: "adding" });
       try {
-        const body = new FormData();
-        body.set("photo", rows[i]!.file);
-        body.set("fields", JSON.stringify({ label: rows[i]!.label, occasion_tag: null }));
-        const res = await fetch("/api/references", { method: "POST", body });
+        const row = rows[i]!;
+        let res: Response;
+        if (row.source.kind === "file") {
+          const body = new FormData();
+          body.set("photo", row.source.file);
+          body.set("fields", JSON.stringify({ label: row.label, occasion_tag: null }));
+          res = await fetch("/api/references", { method: "POST", body });
+        } else {
+          // The app server downloads the pin image from Pinterest and saves it like an upload.
+          res = await fetch("/api/references/pinterest/pin", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ imageUrl: row.source.imageUrl, label: row.label }),
+          });
+        }
         const data = (await res.json().catch(() => ({}))) as { reference?: { id: string }; duplicate?: boolean; errors?: Record<string, string> };
         if (!res.ok || !data.reference) set(i, { status: "failed", message: Object.values(data.errors ?? {})[0] ?? "The app server refused it" });
         else set(i, { status: data.duplicate ? "duplicate" : "added" });
@@ -153,16 +173,60 @@ export function FolderImport() {
   }
 
   const close = (o: boolean) => {
-    if (running) return; // Stop first; closing mid-import would hide what happened.
+    if (running || finding) return; // Stop first; closing mid-import would hide what happened.
     setOpen(o);
     if (!o) {
       setRows([]);
       setSkipped(0);
+      setLink("");
+      setLinkError(null);
+      setBoardTitle(null);
     }
   };
 
+  async function findPins(e: React.FormEvent) {
+    e.preventDefault();
+    if (finding) return;
+    if (!link.trim()) return setLinkError("Paste a board link");
+    setFinding(true);
+    setLinkError(null);
+    try {
+      const res = await fetch("/api/references/pinterest/board", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: link }),
+      });
+      const data = (await res.json().catch(() => ({}))) as {
+        board?: { title: string };
+        pins?: { imageUrl: string; pinUrl: string | null; label: string }[];
+        error?: string;
+      };
+      if (!res.ok || !data.pins) return setLinkError(data.error ?? "Couldn’t read that board");
+      setRows(data.pins.map((p) => ({ source: { kind: "pin", imageUrl: p.imageUrl }, path: p.pinUrl ?? p.imageUrl, label: p.label, status: "waiting" })));
+      setSkipped(0);
+      setBoardTitle(data.board?.title ?? "Pinterest board");
+      setMode("list");
+    } catch {
+      setLinkError("Lost contact with the app server");
+    } finally {
+      setFinding(false);
+    }
+  }
+
   return (
     <>
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => {
+          setRows([]);
+          setMode("link");
+          setOpen(true);
+        }}
+      >
+        <Link2 aria-hidden />
+        Import a board
+      </Button>
       <Button type="button" variant="outline" onClick={() => folderInput.current?.click()}>
         <FolderInput aria-hidden />
         Import a folder
@@ -185,14 +249,20 @@ export function FolderImport() {
 
       <Dialog open={open} onOpenChange={close}>
         <DialogContent className="sm:max-w-2xl">
+          {mode === "link" ? (
+            <BoardLinkForm link={link} error={linkError} finding={finding} onLink={setLink} onSubmit={findPins} />
+          ) : (
+            <>
           <DialogHeader>
-            <DialogTitle className="font-heading text-2xl">Import references</DialogTitle>
+            <DialogTitle className="font-heading text-2xl">{boardTitle ? `Import from “${boardTitle}”` : "Import references"}</DialogTitle>
             <DialogDescription>
               {rows.length === 0
                 ? "No JPEG, PNG or WebP photos found there."
                 : started
                   ? `${done} of ${rows.length} done, ${added} added. Each one is read by the local AI in turn, which can take a while.`
-                  : `${rows.length} photo${rows.length === 1 ? "" : "s"} ready to pin. Names come from the file names; rename any later. The AI guesses each occasion.`}
+                  : boardTitle
+                    ? `${rows.length} pin${rows.length === 1 ? "" : "s"} found. Pinterest’s board feed may list only the newest pins. Names come from the pins; rename any later. The AI guesses each occasion.`
+                    : `${rows.length} photo${rows.length === 1 ? "" : "s"} ready to pin. Names come from the file names; rename any later. The AI guesses each occasion.`}
               {skipped > 0 && ` ${skipped} other file${skipped === 1 ? "" : "s"} skipped.`}
             </DialogDescription>
           </DialogHeader>
@@ -223,7 +293,7 @@ export function FolderImport() {
           )}
 
           <DialogFooter className="gap-3">
-            {!started && (
+            {!started && !boardTitle && (
               <Button type="button" variant="ghost" onClick={() => filesInput.current?.click()}>
                 Choose photos instead
               </Button>
@@ -246,13 +316,65 @@ export function FolderImport() {
               <Button type="button" disabled={!rows.some((r) => r.status === "waiting")} onClick={run}>
                 {(() => {
                   const n = rows.filter((r) => r.status === "waiting").length;
-                  return `Import ${n} photo${n === 1 ? "" : "s"}`;
+                  return `Import ${n} ${boardTitle ? "pin" : "photo"}${n === 1 ? "" : "s"}`;
                 })()}
               </Button>
             )}
           </DialogFooter>
+            </>
+          )}
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function BoardLinkForm({
+  link,
+  error,
+  finding,
+  onLink,
+  onSubmit,
+}: {
+  link: string;
+  error: string | null;
+  finding: boolean;
+  onLink: (v: string) => void;
+  onSubmit: (e: React.FormEvent) => void;
+}) {
+  return (
+    <form onSubmit={onSubmit} noValidate className="grid gap-5">
+      <DialogHeader>
+        <DialogTitle className="font-heading text-2xl">Import a Pinterest board</DialogTitle>
+        <DialogDescription>
+          Paste a public board’s link. The app asks Pinterest for the board’s feed and lists its pins for you to confirm. Only the link goes to Pinterest.
+        </DialogDescription>
+      </DialogHeader>
+      <div className="grid gap-1.5" data-invalid={error ? "true" : undefined}>
+        <label htmlFor="board-link" className="text-sm font-bold">
+          Board link
+        </label>
+        <Input
+          id="board-link"
+          type="url"
+          inputMode="url"
+          autoComplete="off"
+          spellCheck={false}
+          placeholder="https://pinterest.com/you/board-name/"
+          value={link}
+          aria-invalid={Boolean(error)}
+          aria-describedby="board-link-hint"
+          onChange={(e) => onLink(e.target.value)}
+        />
+        <p id="board-link-hint" role={error ? "alert" : undefined} className={cn("text-xs", error ? "text-destructive" : "text-muted-foreground")}>
+          {error ?? "Secret boards can’t be read this way: save those pins to a folder and drop it here instead."}
+        </p>
+      </div>
+      <DialogFooter>
+        <Button type="submit" disabled={finding}>
+          {finding ? "Asking Pinterest…" : "Find pins"}
+        </Button>
+      </DialogFooter>
+    </form>
   );
 }

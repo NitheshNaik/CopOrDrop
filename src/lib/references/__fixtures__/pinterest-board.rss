@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0">
+<channel>
+<title>Wedding &amp; festive looks</title>
+<link>https://www.pinterest.com/someone/wedding-festive-looks/</link>
+<description></description>
+<item>
+<title>Ivory chikankari kurta with a mint dupatta</title>
+<link>https://www.pinterest.com/pin/111111111111111111/</link>
+<description>&lt;a href="/pin/111111111111111111/"&gt;&lt;img src="https://i.pinimg.com/236x/aa/bb/cc/aabbcc0011.jpg"&gt;&lt;/a&gt;Ivory chikankari kurta with a mint dupatta</description>
+<guid>https://www.pinterest.com/pin/111111111111111111/</guid>
+</item>
+<item>
+<title></title>
+<link>https://www.pinterest.com/pin/222222222222222222/</link>
+<description><![CDATA[<a href="/pin/222222222222222222/"><img src="https://i.pinimg.com/236x/dd/ee/ff/ddeeff0022.png"></a>]]></description>
+</item>
+<item>
+<title>Not hosted on Pinterest</title>
+<link>https://www.pinterest.com/pin/333/</link>
+<description>&lt;img src="https://example.com/x.jpg"&gt;</description>
+</item>
+<item>
+<title>Same image twice</title>
+<link>https://www.pinterest.com/pin/444/</link>
+<description>&lt;img src="https://i.pinimg.com/236x/aa/bb/cc/aabbcc0011.jpg"&gt;</description>
+</item>
+<item>
+<title>No image at all</title>
+<link>https://www.pinterest.com/pin/555/</link>
+<description>Just words</description>
+</item>
+</channel>
+</rss>
