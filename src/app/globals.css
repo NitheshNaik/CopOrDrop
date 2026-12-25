@@ -1,35 +1,39 @@
-/* Hallmark · shape: app screen · genre: playful · theme: Arcade (by request) · redesign: full · scope: app
- * nav: edge-aligned bar, Bungee wordmark, links underlined in acid · signature: the verdict figure in Silkscreen, ember and acid taking turns · states: empty, loading, error, selected, disabled · arcade: ember/grille
- * axes: dark/pixel/chromatic-ember · posture: full-palette · contrast: pass · v2.0.0 */
+/* Hallmark · shape: app screen · genre: playful · theme: Arcade (by request), custom colourway · redesign: full · scope: app
+ * nav: edge-aligned bar, Bungee wordmark, links underlined in the answer ink · signature: the verdict figure in Silkscreen, lead and answer taking turns · states: empty, loading, error, selected, disabled · arcade: ivory-oxblood/grille
+ * axes: light/pixel/ivory-oxblood · posture: full-palette · contrast: pass · v2.0.0 */
 /* Hallmark · pre-emit critique: P3 H3 E3 S2 R3 V3 · weakest: S, the garments are the pictures, so the screen texture sits only on garment wells and never tints them */
+/* Note: the owner found the dark grounds tiring, so the Arcade system runs on ivory paper with oxblood leading and olive answering. */
 /* Note: Arcade tints photographs in the lead ink. Not here: garment cut-outs and reference photos are colour data for the CIELAB matching, so they stay true. */
 @import "tailwindcss";
 @import "tw-animate-css";
 
 @custom-variant dark (&:is(.dark *));
 
-/* Arcade: an aubergine cabinet, lilac-white ink, ember leads and acid answers. Dark only. */
+/* Ivory & oxblood: daylight paper, near-black ink, oxblood leads and olive answers. Light only. */
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 
-  --paper: oklch(14% 0.04 312);
-  --paper-2: oklch(18.5% 0.042 312);
-  --paper-3: oklch(23% 0.045 312);
-  /* Garment wells: one step lighter so dark clothes still read against the ground. */
-  --well: oklch(27% 0.045 312);
-  --ink: oklch(95% 0.014 315);
-  --ink-2: oklch(87% 0.018 315);
-  --ink-muted: oklch(71% 0.024 315);
-  --rule: oklch(34% 0.05 312);
-  --ember: oklch(66% 0.215 40);
-  --acid: oklch(88% 0.195 115);
-  --accent-ink: oklch(14% 0.04 312);
-  --crt-r: oklch(63% 0.24 25);
-  --crt-g: oklch(80% 0.25 140);
-  --crt-b: oklch(60% 0.24 265);
-  --crt-c: oklch(78% 0.14 200);
-  --shade: oklch(8% 0.02 315);
-  --error: oklch(72% 0.17 27);
+  --paper: oklch(97% 0.008 85);
+  --paper-2: oklch(94% 0.012 82);
+  --paper-3: oklch(91% 0.014 80);
+  /* Garment wells: one step darker than the paper so white garments still read. */
+  --well: oklch(90% 0.015 80);
+  --ink: oklch(22% 0.012 60);
+  --ink-2: oklch(32% 0.012 60);
+  --ink-muted: oklch(48% 0.015 65);
+  --rule: oklch(85% 0.015 75);
+  /* Oxblood leads (buttons, selection, "needs attention"); olive answers ("good", the press shadow). */
+  --lead: oklch(45% 0.13 25);
+  --answer: oklch(52% 0.09 125);
+  --accent-ink: oklch(97% 0.008 85);
+  /* The screen texture and the title's chromatic edge, kept faint on paper. */
+  --crt-r: oklch(62% 0.11 35);
+  --crt-g: oklch(74% 0.09 140);
+  --crt-b: oklch(60% 0.09 250);
+  --crt-c: oklch(74% 0.06 200);
+  --shade: oklch(25% 0.012 60);
+  /* Errors run brighter and redder than the oxblood lead. */
+  --error: oklch(52% 0.2 29);
 
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --dur-micro: 120ms;
@@ -43,7 +47,7 @@
   --card-foreground: var(--ink);
   --popover: var(--paper-2);
   --popover-foreground: var(--ink);
-  --primary: var(--ember);
+  --primary: var(--lead);
   --primary-foreground: var(--accent-ink);
   --secondary: var(--paper-3);
   --secondary-foreground: var(--ink);
@@ -54,10 +58,10 @@
   --destructive: var(--error);
   --border: var(--rule);
   --input: var(--ink-muted);
-  --ring: var(--acid);
-  /* Older names the screens use: "needs attention" is ember, "good" is acid. */
-  --oxblood: var(--ember);
-  --sage: var(--acid);
+  --ring: var(--answer);
+  /* Older names the screens use: "needs attention" is the lead ink, "good" is the answer ink. */
+  --oxblood: var(--lead);
+  --sage: var(--answer);
 }
 
 @theme inline {
@@ -85,8 +89,8 @@
   --color-ring: var(--ring);
   --color-oxblood: var(--oxblood);
   --color-sage: var(--sage);
-  --color-ember: var(--ember);
-  --color-acid: var(--acid);
+  --color-lead: var(--lead);
+  --color-answer: var(--answer);
   --color-paper-2: var(--paper-2);
   --color-paper-3: var(--paper-3);
   --color-well: var(--well);
@@ -132,7 +136,7 @@
 
 /* The press surface's hard offset shadow, and how it moves. */
 @utility press {
-  box-shadow: 4px 4px 0 var(--acid);
+  box-shadow: 4px 4px 0 var(--answer);
   transition:
     translate var(--dur-micro) var(--ease-out),
     box-shadow var(--dur-micro) var(--ease-out),
@@ -140,11 +144,11 @@
     color var(--dur-micro) var(--ease-out);
   &:hover:not(:disabled) {
     translate: -1px -1px;
-    box-shadow: 5px 5px 0 var(--acid);
+    box-shadow: 5px 5px 0 var(--answer);
   }
   &:active:not(:disabled) {
     translate: 3px 3px;
-    box-shadow: 1px 1px 0 var(--acid);
+    box-shadow: 1px 1px 0 var(--answer);
   }
 }
 
@@ -186,19 +190,19 @@
     @apply border-border outline-ring;
   }
   :focus-visible {
-    outline: 2px solid var(--acid);
+    outline: 2px solid var(--answer);
     outline-offset: 2px;
   }
-  /* Links: ink with a 2px acid underline, wherever a screen underlines one. */
+  /* Links: ink with a 2px olive underline, wherever a screen underlines one. */
   a {
-    text-decoration-color: var(--acid);
+    text-decoration-color: var(--answer);
     text-decoration-thickness: 2px;
   }
   a:hover {
-    text-decoration-color: var(--ember);
+    text-decoration-color: var(--lead);
   }
   ::selection {
-    background: color-mix(in oklab, var(--ember) 35%, transparent);
+    background: color-mix(in oklab, var(--lead) 35%, transparent);
     color: var(--ink);
   }
   a,
@@ -212,7 +216,7 @@
   body {
     @apply bg-background text-foreground font-sans antialiased;
     line-height: 1.55;
-    caret-color: var(--ember);
+    caret-color: var(--lead);
     -webkit-tap-highlight-color: transparent;
   }
   h1,
@@ -228,7 +232,7 @@
   h3 {
     @apply font-heading;
   }
-  /* Native selects on the dark ground. */
+  /* Native select menus in the palette. */
   select option {
     background: var(--paper-2);
     color: var(--ink);

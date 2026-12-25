@@ -8,14 +8,14 @@ const buttonVariants = cva(
   {
     variants: {
       variant: {
-        // The press surface: ember fill, ink rule, hard acid offset.
+        // The press surface: lead fill, ink rule, hard answer offset.
         default: "press border-2 border-foreground bg-primary text-primary-foreground",
         destructive: "press border-2 border-foreground bg-destructive text-accent-ink",
         // The same surface, unfilled.
         outline: "press border-2 border-foreground bg-transparent text-foreground hover:bg-paper-2",
         secondary: "border-2 border-border bg-secondary text-secondary-foreground hover:border-muted-foreground active:bg-paper-2",
         ghost: "text-foreground hover:bg-accent hover:text-accent-foreground active:bg-paper-2",
-        link: "text-foreground underline decoration-acid decoration-2 underline-offset-4 hover:decoration-primary",
+        link: "text-foreground underline decoration-answer decoration-2 underline-offset-4 hover:decoration-primary",
       },
       size: {
         default: "h-10 px-4 py-2 has-[>svg]:px-3",

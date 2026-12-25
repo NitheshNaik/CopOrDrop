@@ -14,7 +14,7 @@ const chivo = Chivo({ subsets: ["latin"], variable: "--font-chivo", display: "sw
 const bungee = Bungee({ subsets: ["latin"], weight: "400", variable: "--font-bungee", display: "swap" });
 const silkscreen = Silkscreen({ subsets: ["latin"], weight: "700", variable: "--font-silkscreen", display: "swap" });
 
-export const viewport: Viewport = { themeColor: "#160b1c", colorScheme: "dark" };
+export const viewport: Viewport = { themeColor: "#f8f5ef", colorScheme: "light" };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (

@@ -128,8 +128,8 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
               <span className="hidden sm:inline">← or → to pick, S to skip</span>
             </p>
             <div className="grid grid-cols-2 gap-4 sm:gap-8">
-              <Choice card={pair.a} side="Left" player="ember" disabled={busy} onPick={() => void pick("a")} />
-              <Choice card={pair.b} side="Right" player="acid" disabled={busy} onPick={() => void pick("b")} />
+              <Choice card={pair.a} side="Left" player="lead" disabled={busy} onPick={() => void pick("a")} />
+              <Choice card={pair.b} side="Right" player="answer" disabled={busy} onPick={() => void pick("b")} />
             </div>
             <div className="flex flex-wrap justify-center gap-2">
               <Button type="button" variant="outline" onClick={skip} disabled={busy}>
@@ -183,7 +183,7 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
           </p>
           <div className="h-1.5 overflow-hidden rounded-none bg-secondary" aria-hidden>
             <span
-              className="block h-full origin-left rounded-none bg-acid transition-transform duration-300 ease-out motion-reduce:transition-none"
+              className="block h-full origin-left rounded-none bg-answer transition-transform duration-300 ease-out motion-reduce:transition-none"
               style={{ transform: `scaleX(${Math.min(1, state.count / FULL)})` }}
             />
           </div>
@@ -222,10 +222,10 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
   );
 }
 
-/** The two looks are the two players: one keyed ember, one acid. Nothing else is drawn. */
+/** The two looks are the two players: one keyed lead, one answer. Nothing else is drawn. */
 const PLAYER = {
-  ember: { bar: "border-t-ember", ink: "text-ember" },
-  acid: { bar: "border-t-acid", ink: "text-acid" },
+  lead: { bar: "border-t-lead", ink: "text-lead" },
+  answer: { bar: "border-t-answer", ink: "text-answer" },
 } as const;
 
 function Choice({

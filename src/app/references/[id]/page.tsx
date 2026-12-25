@@ -145,7 +145,7 @@ function Match({ m, rank }: { m: MatchView; rank: number }) {
   return (
     <div className="grid gap-4 sm:grid-cols-[7.5rem_1fr] sm:gap-6">
       <div className="grid content-start gap-1">
-        <p className={cn("tabular-nums", rank === 0 ? "figure text-5xl text-acid" : "font-heading text-3xl text-muted-foreground")}>{Math.round(m.score * 100)}%</p>
+        <p className={cn("tabular-nums", rank === 0 ? "figure text-5xl text-answer" : "font-heading text-3xl text-muted-foreground")}>{Math.round(m.score * 100)}%</p>
         <p className="text-xs text-muted-foreground">{rank === 0 ? "Best match" : `Option ${rank + 1}`}</p>
       </div>
       <div className="grid gap-3">

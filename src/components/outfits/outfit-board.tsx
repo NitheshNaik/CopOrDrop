@@ -104,7 +104,7 @@ export function GhostCard({ ghost, className }: { ghost: GhostView; className?: 
       href={`/invest#${ghost.stapleKey.replace(/[^a-z0-9]+/gi, "-")}`}
       className={cn(
         AREAS[ghost.slot],
-        "group grid content-center justify-items-center gap-2 rounded-md border-2 border-dashed border-ember/60 p-3 text-center transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-ring",
+        "group grid content-center justify-items-center gap-2 rounded-md border-2 border-dashed border-lead/60 p-3 text-center transition-colors hover:border-foreground/60 focus-visible:outline-2 focus-visible:outline-ring",
         className,
       )}
     >

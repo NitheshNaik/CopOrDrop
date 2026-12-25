@@ -29,7 +29,7 @@ export function SiteNav() {
                 className={cn(
                   "rounded-sm px-3 py-2 text-sm font-bold transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring",
                   active
-                    ? "text-foreground underline decoration-acid decoration-2 underline-offset-[6px]"
+                    ? "text-foreground underline decoration-answer decoration-2 underline-offset-[6px]"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >

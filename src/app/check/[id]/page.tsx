@@ -179,7 +179,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
       <section aria-label="Verdict" className="grid gap-6 lg:grid-cols-[auto_minmax(0,1fr)] lg:gap-12">
         <div className="grid content-start gap-1">
           <p className="flex items-baseline gap-2">
-            <span className={cn("figure text-7xl", e.band === "pass" ? "text-ember" : "text-acid")}>{e.suitabilityPct}%</span>
+            <span className={cn("figure text-7xl", e.band === "pass" ? "text-lead" : "text-answer")}>{e.suitabilityPct}%</span>
             <span className="text-sm text-muted-foreground">suitable</span>
           </p>
           <p className={cn("font-heading text-2xl", e.band === "pass" && "text-oxblood")}>{BAND[e.band]}</p>
@@ -191,7 +191,7 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
               <div key={label} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 text-sm" title={hint}>
                 <dt className="text-muted-foreground">{label}</dt>
                 <dd className="h-1.5 overflow-hidden rounded-none bg-secondary" aria-hidden>
-                  {v !== null && <span className="block h-full rounded-none bg-acid" style={{ width: `${v}%` }} />}
+                  {v !== null && <span className="block h-full rounded-none bg-answer" style={{ width: `${v}%` }} />}
                 </dd>
                 <dd className="text-right tabular-nums">{v === null ? <span className="text-muted-foreground">n/a</span> : v}</dd>
               </div>

@@ -399,7 +399,7 @@ function Verdicts({
           <article key={r.id} className={cn("grid min-w-0 content-start gap-3 rounded-sm border p-4 break-words", merge.bestOf === r.id ? "border-foreground" : "border-border")}>
             <header className="flex items-baseline justify-between gap-2">
               <h4 className="text-sm text-muted-foreground">{PROVIDER_LABELS[r.provider]}</h4>
-              {merge.bestOf === r.id && counted.length > 1 && <span className="rounded-none bg-acid px-1.5 py-0.5 text-xs font-bold text-accent-ink">Best of {counted.length}</span>}
+              {merge.bestOf === r.id && counted.length > 1 && <span className="rounded-none bg-answer px-1.5 py-0.5 text-xs font-bold text-accent-ink">Best of {counted.length}</span>}
             </header>
             <p className="font-heading text-2xl">{VERDICT_LABELS[r.verdict!]}</p>
             {r.confidence !== null && <p className="text-xs text-muted-foreground tabular-nums">{r.confidence}% sure</p>}

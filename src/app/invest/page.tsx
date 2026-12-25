@@ -59,7 +59,7 @@ export default async function InvestPage() {
           <ol className="divide-y divide-border border-y border-border">
             {r.top.map((o, i) => (
               <li key={o.key} id={anchor(o.key)} className="grid scroll-mt-24 grid-cols-[2.5rem_4rem_minmax(0,1fr)_auto] items-start gap-5 py-6">
-                <span className="figure text-5xl text-ember">{i + 1}</span>
+                <span className="figure text-5xl text-lead">{i + 1}</span>
                 <OptionVisual option={o} />
                 <div className="grid min-w-0 gap-2">
                   <h3 className="font-heading text-2xl leading-tight">
@@ -314,7 +314,7 @@ function PaletteBar({ neutral, accent }: { neutral: number; accent: number }) {
   return (
     <div className="grid max-w-md gap-1.5">
       <div className="flex h-2 overflow-hidden rounded-none bg-secondary" role="img" aria-label={`${neutral} neutral anchors and ${accent} colour accents`}>
-        <span className="bg-acid" style={{ width: `${pct}%` }} />
+        <span className="bg-answer" style={{ width: `${pct}%` }} />
         <span className="bg-oxblood/70" style={{ width: `${100 - pct}%` }} />
       </div>
       <p className="text-xs text-muted-foreground tabular-nums">
