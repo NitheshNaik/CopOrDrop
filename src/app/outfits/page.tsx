@@ -5,6 +5,7 @@ import { generateOutfits } from "@/lib/outfits/generate";
 import { OCCASION_BANDS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { recentWearLogs } from "@/lib/wear/store";
 import { isUuid } from "@/lib/wardrobe/queries";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Outfits · CopOrDrop" };
@@ -20,12 +21,10 @@ export default async function OutfitsPage({ searchParams }: { searchParams: Prom
 
   return (
     <div className="mx-auto grid max-w-[1440px] gap-6 px-5 py-8 sm:px-8">
-      <header className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-        <h1 className="font-serif text-5xl tracking-tight">Outfits</h1>
-        <p className="max-w-md text-sm text-pretty text-muted-foreground">
-          Built from your closet, your wear history and today’s weather. Swap anything; log what you actually wore.
-        </p>
-      </header>
+      <PageHeader
+        title="Outfits"
+        description="Built from your closet, your wear history and today’s weather. Swap anything, then log what you actually wore."
+      />
       <OutfitStudio key={`${occasion}-${ignore}-${initial.inspiredBy}-${initial.logCount}`} initial={initial} initialOccasion={occasion} initialIgnore={ignore} />
       <RecentWear logs={recent} />
     </div>

@@ -5,6 +5,7 @@ import type { ItemAiStatus } from "@/lib/ai/jobs";
 import { JOB_LABELS } from "@/lib/ai/labels";
 import { mediaUrl } from "@/lib/media/url";
 import { CATEGORY_LABELS, subCategoryLabel } from "@/lib/wardrobe/taxonomy";
+import { dominantHex, swatchStyle } from "@/lib/ui/swatch";
 import { cn } from "@/lib/utils";
 
 export function ItemCard({
@@ -46,10 +47,12 @@ export function ItemCard({
         <div
           className={cn(
             "relative aspect-[4/5] overflow-hidden rounded-md bg-muted ring-1 ring-border transition-shadow",
+            // Swatch tile: tinted from the garment's own colour; hover only strengthens the hairline.
             selected
               ? "after:pointer-events-none after:absolute after:inset-0 after:z-10 after:rounded-md after:ring-2 after:ring-foreground after:ring-inset"
               : "group-hover:ring-foreground/40",
           )}
+          style={swatchStyle(dominantHex(item.colorsLab))}
         >
           <Image
             src={mediaUrl(item.cutoutImagePath ?? item.originalImagePath)}
@@ -57,7 +60,7 @@ export function ItemCard({
             fill
             sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
             loading={eager ? "eager" : "lazy"}
-            className="object-contain p-2 transition-transform duration-300 group-hover:scale-[1.02] motion-reduce:transition-none"
+            className="object-contain p-2"
           />
         </div>
         <div className="mt-2.5 grid gap-0.5">

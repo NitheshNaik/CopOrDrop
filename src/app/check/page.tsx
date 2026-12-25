@@ -6,6 +6,7 @@ import { loadChecks, type CheckListEntry } from "@/lib/candidates/load";
 import { formatInr } from "@/lib/invest/format";
 import { mediaUrl } from "@/lib/media/url";
 import { cn } from "@/lib/utils";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Check a buy · CopOrDrop" };
@@ -18,16 +19,11 @@ export default async function CheckPage() {
   const decided = checks.filter((c) => c.status !== "evaluating");
   return (
     <div className="mx-auto grid max-w-[1440px] gap-12 px-5 py-10 sm:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-6">
-        <div className="grid max-w-2xl gap-3">
-          <h1 className="font-serif text-5xl tracking-tight">Check a buy</h1>
-          <p className="text-sm text-pretty text-muted-foreground">
-            See what a garment would do for your closet before you pay for it: new outfits, fit, colour, and cheaper ways to get the same
-            result. Your closet stays untouched until you decide.
-          </p>
-        </div>
-        <NewCheckDialog />
-      </header>
+      <PageHeader
+        title="Check a buy"
+        description="See what a garment would do for your closet before you pay for it: new outfits, fit, colour, and cheaper ways to get the same result. Your closet stays untouched until you decide."
+        actions={<NewCheckDialog />}
+      />
 
       {checks.length === 0 ? (
         <div className="grid max-w-xl gap-3 border-y border-border py-10">

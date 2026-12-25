@@ -4,6 +4,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { CheckDetails } from "@/components/check/check-details";
 import { CouncilPanel } from "@/components/check/council-panel";
+import { EaseTape } from "@/components/fit/ease-tape";
 import { CheckActions, DecisionBar } from "@/components/check/decision-bar";
 import { AiRefresh } from "@/components/references/ai-refresh";
 import { loadCheck, type CheckView, type PieceRef } from "@/lib/candidates/load";
@@ -58,7 +59,7 @@ export default async function CheckDetailPage({
             <Image src={mediaUrl(c.cutoutPath ?? c.imagePath)} alt={c.name} fill priority sizes="(min-width: 1024px) 24rem, 100vw" className="object-contain p-4" />
           </div>
           <div className="grid gap-1">
-            <h1 className="font-serif text-4xl tracking-tight text-balance break-words">{c.name}</h1>
+            <h1 className="font-serif text-4xl text-balance break-words">{c.name}</h1>
             <p className="text-sm text-muted-foreground">
               {[c.subCategory ? sentence(subCategoryLabel(c.subCategory)) : CATEGORY_LABELS[c.category], c.priceInr !== null && formatInr(c.priceInr)]
                 .filter(Boolean)
@@ -320,11 +321,12 @@ function Verdict({ view, e, decided }: { view: CheckView; e: CandidateEvaluation
           <h2 id="fit-heading" className="font-serif text-2xl">
             Fit
           </h2>
-          <ul className="grid max-w-xl gap-1 text-sm">
+          <ul className="grid max-w-xl text-sm">
             {e.ease.checks.map((x) => (
-              <li key={x.dim} className="flex justify-between gap-4 border-b border-border py-1.5">
+              <li key={x.dim} className="grid grid-cols-[6rem_minmax(0,1fr)_auto] items-center gap-4 border-b border-border py-2">
                 <span>{DIM[x.dim]}</span>
-                <span className={cn("tabular-nums", x.status === "tight" && "text-oxblood")}>
+                <EaseTape ease={x.ease} band={x.band} status={x.status} className="max-w-48" />
+                <span className={cn("text-right tabular-nums", x.status === "tight" && "text-oxblood")}>
                   {x.ease > 0 ? "+" : ""}
                   {x.ease} cm · {x.status === "ok" ? "comfortable" : x.status}
                 </span>

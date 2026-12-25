@@ -196,7 +196,7 @@ export function ItemDetailFields({
     <div className="grid gap-8">
       {draft.category && (fields.length > 0 || draft.category === "shoes") && (
         <section className="grid gap-3">
-          <h3 className="font-sans text-base font-semibold tracking-normal">
+          <h3 className="font-sans text-base font-medium tracking-normal">
             Measurements <span className="font-normal text-muted-foreground">({draft.unit})</span>
           </h3>
           <p className="text-sm text-muted-foreground">
@@ -263,7 +263,7 @@ export function ItemDetailFields({
       )}
 
       <section className="grid gap-3">
-        <h3 className="font-sans text-base font-semibold tracking-normal">Fabric and finish</h3>
+        <h3 className="font-sans text-base font-medium tracking-normal">Fabric and finish</h3>
         <div className="grid gap-4 sm:grid-cols-2">
           <Field path="garment_specs.fabric.primary" label="Main fabric" hint="e.g. linen, cotton-poly, khadi" error={errors["garment_specs.fabric.primary"]}>
             {(a) => (

@@ -46,7 +46,7 @@ export function WhyDrawer({ outfit }: { outfit: OutfitView }) {
             if (!rs.length) return null;
             return (
               <section key={kind} className="grid gap-2">
-                <h3 className="text-sm font-semibold">{label}</h3>
+                <h3 className="text-sm font-medium">{label}</h3>
                 <ul className="grid gap-1.5">
                   {rs.map((r) => (
                     <li key={r.text} className="flex gap-2 text-sm text-pretty">
@@ -60,7 +60,7 @@ export function WhyDrawer({ outfit }: { outfit: OutfitView }) {
           })}
           {outfit.flags.length > 0 && (
             <section className="grid gap-2">
-              <h3 className="text-sm font-semibold">Heads-up</h3>
+              <h3 className="text-sm font-medium">Heads-up</h3>
               <ul className="grid gap-1 text-sm text-oxblood">
                 {outfit.flags.map((f) => (
                   <li key={f}>{f}</li>

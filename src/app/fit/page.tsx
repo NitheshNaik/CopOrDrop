@@ -8,6 +8,7 @@ import { computeRatios, easeChecks, styleTips, tailoringSuggestions } from "@/li
 import { toEngineItem } from "@/lib/engine/types";
 import { getProfile, toBodyMeasurements } from "@/lib/profile/store";
 import { BODY_FIELDS } from "@/lib/profile/vocab";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Fit & proportions · CopOrDrop" };
@@ -42,12 +43,10 @@ export default async function FitPage() {
   return (
     <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-16">
       <div className="grid content-start gap-6">
-        <header className="grid gap-2">
-          <h1 className="font-serif text-5xl tracking-tight">Fit &amp; proportions</h1>
-          <p className="text-sm text-pretty text-muted-foreground">
-            Your measurements stay on this laptop. They turn garment measurements into ease, a tailoring queue and better outfit picks.
-          </p>
-        </header>
+        <PageHeader
+          title="Fit & proportions"
+          description="Your measurements stay on this laptop. They turn garment measurements into ease, a tailoring queue and better outfit picks."
+        />
         <ProfileForm profile={profile} />
       </div>
       <FitReport data={data} />

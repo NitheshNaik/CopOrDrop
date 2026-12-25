@@ -210,7 +210,7 @@ export function OutfitStudio({
                 {result.inspirations.map((r) => (
                   <option key={r.id} value={r.id}>
                     {r.label}
-                    {r.weight === 1.5 ? " ★" : r.weight === 0 ? " (muted)" : ""}
+                    {r.weight === 1.5 ? " (favourite)" : r.weight === 0 ? " (muted)" : ""}
                   </option>
                 ))}
               </select>
@@ -318,7 +318,7 @@ export function OutfitStudio({
 
         {result.outfits.length > 1 && (
           <section aria-labelledby="alt-heading" className="grid gap-3 border-t border-border pt-6">
-            <h2 id="alt-heading" className="text-sm font-semibold">
+            <h2 id="alt-heading" className="text-sm font-medium">
               Other looks
             </h2>
             <ul className="flex gap-3 overflow-x-auto pb-2">

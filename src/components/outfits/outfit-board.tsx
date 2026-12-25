@@ -8,6 +8,7 @@ import { formatInrRange, plural } from "@/lib/invest/format";
 import type { GhostView } from "@/lib/invest/ghosts";
 import type { OutfitView, PieceView } from "@/lib/outfits/generate";
 import { mediaUrl } from "@/lib/media/url";
+import { swatchStyle } from "@/lib/ui/swatch";
 import { cn } from "@/lib/utils";
 import { SLOT_LABELS, type Slot } from "@/lib/wear/vocab";
 
@@ -74,19 +75,21 @@ export function OutfitBoard({
         const ghost = ghosts.find((g) => g.slot === slot);
         if (ghost) return <GhostCard key={slot} ghost={ghost} />;
         if (addable.includes(slot)) {
+          // Same two rows as a filled tile (picture, then caption) so the board's edges line up.
           return (
-            <button
-              key={slot}
-              type="button"
-              disabled={busy}
-              onClick={() => actions.onAdd(slot)}
-              className={cn(
-                AREAS[slot],
-                "flex items-center justify-center gap-1.5 rounded-sm border border-dashed border-border text-sm text-muted-foreground hover:border-foreground/40 hover:text-foreground disabled:opacity-50",
-              )}
-            >
-              <Plus aria-hidden className="size-4" /> Add {SLOT_LABELS[slot].toLowerCase()}
-            </button>
+            <div key={slot} className={cn(AREAS[slot], "grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-1")}>
+              <button
+                type="button"
+                disabled={busy}
+                onClick={() => actions.onAdd(slot)}
+                className="flex min-h-0 items-center justify-center gap-1.5 rounded-sm border border-dashed border-border text-sm text-muted-foreground transition-colors hover:border-foreground/40 hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring disabled:opacity-50"
+              >
+                <Plus aria-hidden className="size-4" /> Add {SLOT_LABELS[slot].toLowerCase()}
+              </button>
+              <p aria-hidden className="text-xs text-muted-foreground">
+                {SLOT_LABELS[slot]} · optional
+              </p>
+            </div>
           );
         }
         return null;
@@ -136,7 +139,10 @@ function SlotCard({
   const big = slot === "top" || slot === "bottom";
   return (
     <figure className={cn(AREAS[slot], "group grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-1")}>
-      <div className={cn("relative min-h-0 overflow-hidden rounded-sm bg-secondary", locked && "ring-1 ring-foreground")}>
+      <div
+        className={cn("relative min-h-0 overflow-hidden rounded-sm bg-secondary transition-colors", locked && "ring-1 ring-foreground")}
+        style={swatchStyle(piece.hex)}
+      >
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
             key={piece.id}

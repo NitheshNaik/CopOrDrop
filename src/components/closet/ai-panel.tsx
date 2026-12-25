@@ -53,7 +53,7 @@ export function AiPanel({ item, status }: { item: WardrobeItem; status: ItemAiSt
   return (
     <section aria-labelledby="ai-heading" className="grid gap-3 border-t border-border pt-5">
       <div className="flex items-center justify-between gap-3">
-        <h3 id="ai-heading" className="flex items-center gap-2 font-sans text-base font-semibold tracking-normal">
+        <h3 id="ai-heading" className="flex items-center gap-2 font-sans text-base font-medium tracking-normal">
           <Sparkles aria-hidden className="size-4" /> AI suggestions
         </h3>
         <Button variant="ghost" size="sm" disabled={busy !== null || running.length > 0} onClick={() => rerun(true)}>

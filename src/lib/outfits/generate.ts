@@ -16,6 +16,7 @@ import { homeWeather } from "@/lib/weather/store";
 import type { WeatherReading } from "@/lib/weather/types";
 import { loggedWears } from "@/lib/wear/store";
 import type { Slot, StyleWeightKey } from "@/lib/wear/vocab";
+import { dominantHex } from "@/lib/ui/swatch";
 
 export interface PieceView {
   id: string;
@@ -23,6 +24,8 @@ export interface PieceView {
   category: EngineItem["category"];
   subCategory: string | null;
   imagePath: string | null;
+  /** Dominant colour, for the swatch-tinted tile. */
+  hex: string | null;
   trial: boolean;
 }
 
@@ -80,6 +83,7 @@ const piece = (i: EngineItem): PieceView => ({
   category: i.category,
   subCategory: i.subCategory,
   imagePath: i.imagePath,
+  hex: dominantHex(i.colors),
   trial: i.wearTestStatus === "trial_30d",
 });
 

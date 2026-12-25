@@ -28,7 +28,7 @@ export function RecentWear({ logs }: { logs: RecentWearLog[] }) {
 
   return (
     <section aria-labelledby="recent-heading" className="grid gap-3 border-t border-border pt-6">
-      <h2 id="recent-heading" className="text-sm font-semibold">
+      <h2 id="recent-heading" className="text-sm font-medium">
         Recent door logs
       </h2>
       <ul className="divide-y divide-border">

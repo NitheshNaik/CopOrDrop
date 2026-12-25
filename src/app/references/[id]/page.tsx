@@ -48,7 +48,7 @@ export default async function ReferencePage({ params }: { params: Promise<{ id: 
 
         <div className="grid content-start gap-12">
           <header className="grid gap-3">
-            <h1 className="font-serif text-5xl tracking-tight text-balance break-words">{r.label}</h1>
+            <h1 className="font-serif text-5xl text-balance break-words">{r.label}</h1>
             {r.occasionTag && <p className="text-sm text-muted-foreground">{OCCASION_LABELS[r.occasionTag]}</p>}
             <AiRefresh pending={pending} />
           </header>

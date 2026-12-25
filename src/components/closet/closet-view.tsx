@@ -12,6 +12,7 @@ import { ExportImportMenu } from "./export-import-menu";
 import { FilterBar } from "./filter-bar";
 import { ItemCard } from "./item-card";
 import { ItemInspector } from "./item-inspector";
+import { PageHeader } from "@/components/page-header";
 
 const isNarrow = () => window.matchMedia("(max-width: 1023px)").matches;
 
@@ -82,30 +83,33 @@ export function ClosetView({
     <MotionConfig reducedMotion="user">
       <div
         className={cn(
-          "mx-auto grid max-w-[1440px] gap-10 px-5 py-8 sm:px-8 lg:gap-12",
+          "mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8 lg:gap-12",
           selected && "lg:grid-cols-[minmax(0,1fr)_420px]",
         )}
       >
         <section aria-labelledby="closet-title" className={cn("grid content-start gap-8", selected && "max-lg:hidden")}>
-          <div className="flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 id="closet-title" className="text-5xl font-light text-balance">
-                Closet
-              </h1>
-              {totalCount > 0 && (
-                <p className="mt-2 text-sm text-muted-foreground tabular-nums">
-                  {totalCount} {totalCount === 1 ? "piece" : "pieces"} in total
-                </p>
-              )}
-            </div>
-            <div className="flex items-center gap-2">
-              {totalCount > 0 && <AddItemDialog filters={filters} />}
-              <ExportImportMenu />
-            </div>
-          </div>
+          <PageHeader
+            id="closet-title"
+            title="Closet"
+            description={
+              totalCount > 0 ? (
+                <span className="tabular-nums">
+                  {totalCount} {totalCount === 1 ? "piece" : "pieces"}, each with its photo, measurements and wear history
+                </span>
+              ) : (
+                "Everything you own, photographed and measured, on this computer only."
+              )
+            }
+            actions={
+              <>
+                {totalCount > 0 && <AddItemDialog filters={filters} />}
+                <ExportImportMenu />
+              </>
+            }
+          />
 
           {totalCount === 0 ? (
-            <div className="grid max-w-lg gap-4 border-t border-border pt-8">
+            <div className="grid justify-items-start gap-4 border-t border-border pt-8 [&>*]:max-w-lg">
               <h2 className="text-2xl font-normal">Start with one garment</h2>
               <p className="text-muted-foreground">
                 Add a photo, pick a category and give it a name. Everything stays on this computer. Measurements and

@@ -6,6 +6,7 @@ import { AiRefresh } from "@/components/references/ai-refresh";
 import { loadBoard, type ReferenceView } from "@/lib/references/board";
 import { mediaUrl } from "@/lib/media/url";
 import { OCCASION_LABELS } from "@/lib/wardrobe/taxonomy";
+import { PageHeader } from "@/components/page-header";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "References · CopOrDrop" };
@@ -18,17 +19,13 @@ export default async function ReferencesPage() {
 
   return (
     <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8">
-      <header className="flex flex-wrap items-end justify-between gap-6">
-        <div className="grid max-w-2xl gap-3">
-          <h1 className="font-serif text-5xl tracking-tight">References</h1>
-          <p className="text-sm text-pretty text-muted-foreground">
-            Pin looks you love. Each one is matched against your closet: how close you can get today, and the one or two pieces that would
-            close the gap.
-          </p>
-          <AiRefresh pending={pending} />
-        </div>
-        <AddReferenceDialog />
-      </header>
+      <PageHeader
+        title="References"
+        description="Pin looks you love. Each one is matched against your closet: how close you can get today, and the one or two pieces that would close the gap."
+        actions={<AddReferenceDialog />}
+      >
+        <AiRefresh pending={pending} />
+      </PageHeader>
 
       {references.length === 0 ? (
         <div className="grid max-w-xl gap-3 border-y border-border py-10">
@@ -64,7 +61,7 @@ function ReferenceCard({ r, hasCloset }: { r: ReferenceView; hasCloset: boolean 
           alt=""
           fill
           sizes="(min-width: 1280px) 25vw, (min-width: 768px) 33vw, 50vw"
-          className="object-cover transition-transform duration-500 group-hover:scale-[1.02] motion-reduce:transition-none"
+          className="object-cover"
         />
         {r.weight === 1.5 && (
           <span className="absolute top-2 left-2 rounded-sm bg-background/90 px-1.5 py-0.5 text-xs">Favourite</span>

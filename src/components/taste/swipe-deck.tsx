@@ -182,7 +182,10 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
                   : `${state.count} picks. Your taste is at full strength in outfit suggestions.`}
           </p>
           <div className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
-            <span className="block h-full rounded-full bg-foreground transition-[width]" style={{ width: `${Math.min(100, (state.count / FULL) * 100)}%` }} />
+            <span
+              className="block h-full origin-left rounded-full bg-foreground transition-transform duration-300 ease-out motion-reduce:transition-none"
+              style={{ transform: `scaleX(${Math.min(1, state.count / FULL)})` }}
+            />
           </div>
         </div>
         {state.traits.length > 0 ? (
@@ -202,7 +205,14 @@ export function SwipeDeck({ initial }: { initial: DeckState }) {
         </p>
         {state.count > 0 && (
           <div>
-            <Button type="button" variant="ghost" size="sm" className="text-muted-foreground" onClick={reset} disabled={busy}>
+            <Button
+              type="button"
+              variant="link"
+              size="sm"
+              className="h-auto px-0 text-muted-foreground underline-offset-4 hover:text-foreground"
+              onClick={reset}
+              disabled={busy}
+            >
               Reset what was learned
             </Button>
           </div>

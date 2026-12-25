@@ -10,7 +10,7 @@ export function SiteHeader() {
         <Link
           href="/closet"
           translate="no"
-          className="font-serif text-2xl font-normal tracking-tight rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
+          className="font-serif text-2xl font-normal rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-ring"
         >
           CopOrDrop
         </Link>

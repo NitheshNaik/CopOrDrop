@@ -186,13 +186,14 @@ export function ProfileForm({ profile }: { profile: BodyProfile | null }) {
             <label
               key={f}
               className={cn(
-                "grid cursor-pointer gap-0.5 rounded-md border px-3 py-2.5 has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
-                fit === f ? "border-foreground bg-accent" : "border-border hover:border-foreground/40",
+                "grid cursor-pointer gap-0.5 rounded-md border px-3 py-2.5 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                // Same selected state as the chips: ink fill.
+                fit === f ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
               )}
             >
               <input type="radio" name="fit_preference" value={f} className="sr-only" checked={fit === f} onChange={() => setFit(f)} />
               <span className="text-sm font-medium">{FIT_PREFERENCE_LABELS[f]}</span>
-              <span className="text-xs text-muted-foreground">{FIT_HINTS[f]}</span>
+              <span className={cn("text-xs", fit === f ? "text-background/75" : "text-muted-foreground")}>{FIT_HINTS[f]}</span>
             </label>
           ))}
         </div>

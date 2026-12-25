@@ -14,9 +14,7 @@ export function RoiBadges({ option, className }: { option: OptionView; className
   if (option.kind === "tailor" && option.improvedLooks) facts.push(`better fit ×${option.improvedLooks}`);
   return (
     <p className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground tabular-nums", className)}>
-      <span className={cn("rounded-full border px-2 py-0.5 text-foreground", option.kind === "buy" ? "border-border" : "border-sage/60 bg-sage/10")}>
-        {KIND_LABEL[option.kind]}
-      </span>
+      <span className={cn("font-medium", option.kind === "buy" ? "text-foreground" : "text-sage")}>{KIND_LABEL[option.kind]}</span>
       <span className="text-foreground">{formatInrRange(option.costInr)}</span>
       <span>{EFFORT_LABEL[option.effort]}</span>
       {facts.map((f) => (

@@ -35,8 +35,8 @@ export function WeatherBadge({ weather, ignored }: { weather: WeatherView; ignor
     <div className={cn("flex flex-wrap items-center gap-x-3 gap-y-1 text-sm", ignored && "opacity-50")}>
       <Icon aria-hidden className="size-5" />
       <span className="tabular-nums">
-        Feels <strong className="font-semibold">{Math.round(s.dayFeelsC)}°</strong> by day,{" "}
-        <strong className="font-semibold">{Math.round(s.eveningFeelsC)}°</strong> evening · {s.precipProb}% rain · {s.humidity}% humid
+        Feels <strong className="font-medium">{Math.round(s.dayFeelsC)}°</strong> by day,{" "}
+        <strong className="font-medium">{Math.round(s.eveningFeelsC)}°</strong> evening · {s.precipProb}% rain · {s.humidity}% humid
       </span>
       <span className="text-xs text-muted-foreground">
         {weather.locationLabel}
