@@ -3,6 +3,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { AddReferenceDialog } from "@/components/references/add-reference-dialog";
 import { AiRefresh } from "@/components/references/ai-refresh";
+import { FolderImport } from "@/components/references/folder-import";
 import { loadBoard, type ReferenceView } from "@/lib/references/board";
 import { mediaUrl } from "@/lib/media/url";
 import { OCCASION_LABELS } from "@/lib/wardrobe/taxonomy";
@@ -22,7 +23,12 @@ export default async function ReferencesPage() {
       <PageHeader
         title="References"
         description="Pin looks you love. Each one is matched against your closet: how close you can get today, and the one or two pieces that would close the gap."
-        actions={<AddReferenceDialog />}
+        actions={
+          <div className="flex flex-wrap gap-3">
+            <FolderImport />
+            <AddReferenceDialog />
+          </div>
+        }
       >
         <AiRefresh pending={pending} />
       </PageHeader>
@@ -31,7 +37,7 @@ export default async function ReferencesPage() {
         <div className="grid max-w-xl gap-3 border-y border-border py-10">
           <p className="font-heading text-2xl">Nothing pinned yet</p>
           <p className="text-sm text-muted-foreground">
-            Add a screenshot of an outfit you’d like to wear: a wedding look, a street-style photo, a kurta set from a shop page.
+            Add a screenshot of an outfit you’d like to wear: a wedding look, a street-style photo, a kurta set from a shop page. Saved a board of pins? Drop the whole folder anywhere on this page.
           </p>
         </div>
       ) : (
