@@ -41,13 +41,14 @@ export default async function FitPage() {
   };
 
   return (
-    <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-16">
+    <div className="mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-x-16">
+      {/* Full width so the heading matches every other page in size and position. */}
+      <PageHeader
+        className="lg:col-span-2"
+        title="Fit & proportions"
+        description="Your measurements stay on this laptop. They turn garment measurements into ease, a tailoring queue and better outfit picks."
+      />
       <div className="grid content-start gap-6">
-        <PageHeader
-          title="Fit & proportions"
-          size="md"
-          description="Your measurements stay on this laptop. They turn garment measurements into ease, a tailoring queue and better outfit picks."
-        />
         <ProfileForm profile={profile} />
       </div>
       <FitReport data={data} />

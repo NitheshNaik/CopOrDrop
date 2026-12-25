@@ -11,11 +11,8 @@ export function PageHeader({
   actions,
   children,
   className,
-  size = "lg",
 }: {
   title: string;
-  /** "md" for a title in a narrow column. */
-  size?: "lg" | "md";
   id?: string;
   description?: React.ReactNode;
   actions?: React.ReactNode;
@@ -26,7 +23,7 @@ export function PageHeader({
   return (
     <header className={cn("flex flex-wrap items-end justify-between gap-x-8 gap-y-4", className)}>
       <div className="grid max-w-2xl min-w-0 gap-3">
-        <h1 id={id} className={cn("display text-balance", size === "lg" ? "text-5xl lg:text-6xl" : "text-4xl")}>
+        <h1 id={id} className="display text-5xl text-balance lg:text-6xl">
           {title}
         </h1>
         {description && <p className="text-sm text-pretty text-muted-foreground">{description}</p>}

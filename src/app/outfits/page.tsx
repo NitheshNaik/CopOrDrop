@@ -20,7 +20,7 @@ export default async function OutfitsPage({ searchParams }: { searchParams: Prom
   const [initial, recent] = await Promise.all([generateOutfits({ occasion, ignoreWeather: ignore, inspiredBy }), recentWearLogs(5)]);
 
   return (
-    <div className="mx-auto grid max-w-[1440px] gap-6 px-5 py-8 sm:px-8">
+    <div className="mx-auto grid max-w-[1440px] gap-6 px-5 py-10 sm:px-8">
       <PageHeader
         title="Outfits"
         description="Built from your closet, your wear history and today’s weather. Swap anything, then log what you actually wore."
