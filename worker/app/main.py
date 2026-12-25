@@ -9,7 +9,7 @@ from fastapi import FastAPI, Request
 
 from . import runner as runner_mod
 from .config import get_settings
-from .jobs.cutout import CutoutError, rembg_remover, run_cutout
+from .jobs.cutout import CutoutError, rembg_cloth_segmenter, rembg_remover, run_cutout
 from .jobs.vision import VisionError, run_vision_json
 from .media import UnsafePathError, resolve
 from .models import SessionCache, rembg_session_factory
@@ -22,9 +22,17 @@ runner_mod.SAFE_ERRORS = (CutoutError, VisionError, UnsafePathError, LookupError
 
 def build_handlers(settings, sessions: SessionCache, client: httpx.Client) -> dict[str, Any]:
     remove = rembg_remover(sessions)
+    segment_cloth = rembg_cloth_segmenter(sessions)
 
     def cutout(job: ClaimedJob) -> dict[str, Any]:
-        return run_cutout(job.input, job.model, media_dir=settings.media_dir, max_side=settings.cutout_max_side, remove=remove)
+        return run_cutout(
+            job.input,
+            job.model,
+            media_dir=settings.media_dir,
+            max_side=settings.cutout_max_side,
+            remove=remove,
+            segment_cloth=segment_cloth,
+        )
 
     def vision(job: ClaimedJob) -> dict[str, Any]:
         return run_vision_json(
@@ -50,7 +58,7 @@ def remove_output(media_dir: str, result: dict[str, Any]) -> None:
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     settings = get_settings()
-    sessions = SessionCache(rembg_session_factory, settings.model_idle_s)
+    sessions = SessionCache(rembg_session_factory, settings.model_idle_s, capacity=2)
     client = httpx.Client(timeout=settings.ollama_timeout_s)
     store = PgJobStore(settings.database_url)
     try:

@@ -6,11 +6,35 @@ import io
 from typing import Any, Callable
 
 import numpy as np
-from PIL import Image, ImageOps
+from PIL import Image, ImageFilter, ImageOps
 
 from ..media import atomic_write, resolve
 
 MIN_FOREGROUND = 0.02
+
+# ---- Garment only: take the wearer out of a worn photo ------------------------------------
+# u2net_cloth_seg labels worn clothing as upper body, lower body or full body (dresses,
+# long kurtas). The general cut-out keeps the whole person; intersecting it with the
+# garment's clothing mask keeps the clean cut-out edges but drops skin, hair and the
+# clothes that aren't this item.
+CLOTH_MODEL = "u2net_cloth_seg"
+CLOTH_PARTS = ("upper", "lower", "full")
+# Which clothing labels make up each garment kind (sent by the app as job input "garment").
+GARMENT_PARTS: dict[str, tuple[str, ...]] = {
+    "upper": ("upper",),
+    "lower": ("lower",),
+    "long_top": ("upper", "full"),  # kurtas: a long kurta often reads as full-body
+    "any": CLOTH_PARTS,  # dupattas drape across everything
+}
+# Below this share of the cut-out, the clothing model found no worn garment (flat lay,
+# hanger, odd angle): keep the plain cut-out rather than shred it.
+MIN_GARMENT_SHARE = 0.15
+# Below this share of non-garment pixels there's no wearer to remove.
+MIN_WEARER_SHARE = 0.08
+# Specks of "garment" smaller than this share of the garment are dropped.
+MIN_PIECE_SHARE = 0.01
+# Transparent margin kept around the garment after cropping, as a share of its longer side.
+CROP_PAD = 0.04
 
 
 class CutoutError(RuntimeError):
@@ -23,6 +47,62 @@ def load_upright(path) -> Image.Image:
         return im.convert("RGB")
 
 
+ClothSegmenter = Callable[[Image.Image], dict[str, np.ndarray]]
+
+
+def garment_alpha(alpha: np.ndarray, parts: dict[str, np.ndarray], garment: str) -> np.ndarray | None:
+    """The cut-out's alpha restricted to the garment, or None to keep the plain cut-out.
+
+    `parts` maps "upper" / "lower" / "full" to 0–255 masks the size of `alpha`.
+    """
+    from scipy import ndimage
+
+    labels = GARMENT_PARTS.get(garment)
+    if not labels:
+        return None
+    fg = alpha >= 128
+    n_fg = int(fg.sum())
+    if n_fg == 0:
+        return None
+    cloth = np.zeros(alpha.shape, dtype=bool)
+    for label in labels:
+        cloth |= parts[label] >= 128
+    garment_px = fg & cloth
+    garment_share = garment_px.sum() / n_fg
+    if garment_share < MIN_GARMENT_SHARE or 1 - garment_share < MIN_WEARER_SHARE:
+        return None
+
+    # Drop stray specks (a patch of similar colour elsewhere), keep every real piece.
+    pieces, count = ndimage.label(cloth)
+    if count > 1:
+        sizes = ndimage.sum(garment_px, pieces, index=range(1, count + 1))
+        keep = [i + 1 for i, size in enumerate(sizes) if size >= MIN_PIECE_SHARE * garment_px.sum()]
+        cloth = np.isin(pieces, keep)
+
+    # The clothing mask is coarse (768 px model): soften it slightly, then let the general
+    # cut-out's finer edge win wherever it is the tighter of the two.
+    radius = max(1.0, max(alpha.shape) / 768)
+    soft = np.asarray(Image.fromarray((cloth * 255).astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius)))
+    return np.minimum(alpha, soft).astype(np.uint8)
+
+
+def clear_hidden(rgba: Image.Image, alpha: np.ndarray) -> Image.Image:
+    """Blank fully transparent pixels: the background stays out of the file (smaller PNGs)."""
+    px = np.asarray(rgba).copy()
+    px[alpha == 0] = 0
+    return Image.fromarray(px, "RGBA")
+
+
+def crop_to_content(rgba: Image.Image, pad: float = CROP_PAD) -> Image.Image:
+    """Crop to the visible pixels plus a small transparent margin."""
+    box = rgba.getchannel("A").point(lambda a: 255 if a >= 16 else 0).getbbox()
+    if not box:
+        return rgba
+    left, top, right, bottom = box
+    margin = round(max(right - left, bottom - top) * pad)
+    return rgba.crop((max(0, left - margin), max(0, top - margin), min(rgba.width, right + margin), min(rgba.height, bottom + margin)))
+
+
 def run_cutout(
     job_input: dict[str, Any],
     model: str,
@@ -30,6 +110,7 @@ def run_cutout(
     media_dir: str,
     max_side: int,
     remove: Callable[[Image.Image, str], Image.Image],
+    segment_cloth: ClothSegmenter | None = None,
 ) -> dict[str, Any]:
     src = resolve(media_dir, str(job_input["image_path"]))
     dst = resolve(media_dir, str(job_input["output_path"]))
@@ -42,7 +123,17 @@ def run_cutout(
     image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
     rgba = remove(image, model).convert("RGBA")
 
+    garment = job_input.get("garment")
+    garment_only = False
+    if isinstance(garment, str) and garment in GARMENT_PARTS and segment_cloth is not None:
+        restricted = garment_alpha(np.asarray(rgba.getchannel("A")), segment_cloth(image), garment)
+        if restricted is not None:
+            rgba.putalpha(Image.fromarray(restricted))
+            rgba = crop_to_content(rgba)
+            garment_only = True
+
     alpha = np.asarray(rgba.getchannel("A"))
+    rgba = clear_hidden(rgba, alpha)
     foreground = float((alpha >= 128).mean())
     if foreground < MIN_FOREGROUND:
         raise CutoutError("no garment found in the photo")
@@ -55,6 +146,7 @@ def run_cutout(
         "width": rgba.width,
         "height": rgba.height,
         "foreground_ratio": round(foreground, 4),
+        "garment_only": garment_only,
     }
 
 
@@ -80,3 +172,13 @@ def rembg_remover(sessions) -> Callable[[Image.Image, str], Image.Image]:
         return rgba
 
     return remove
+
+
+def rembg_cloth_segmenter(sessions) -> ClothSegmenter:
+    """Upper / lower / full clothing masks from u2net_cloth_seg, one model run."""
+
+    def segment(image: Image.Image) -> dict[str, np.ndarray]:
+        masks = sessions.get(CLOTH_MODEL).predict(image)
+        return {part: np.asarray(m.convert("L")) for part, m in zip(CLOTH_PARTS, masks)}
+
+    return segment

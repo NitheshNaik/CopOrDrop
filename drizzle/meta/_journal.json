@@ -64,6 +64,13 @@
       "when": 1798204345540,
       "tag": "0008_scoped_council_rules",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1798208525868,
+      "tag": "0009_photo_mode",
+      "breakpoints": true
     }
   ]
 }

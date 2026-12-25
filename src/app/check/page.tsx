@@ -52,7 +52,7 @@ function CheckList({ title, checks, muted = false }: { title: string; checks: Ch
               className="group grid grid-cols-[4rem_minmax(0,1fr)_auto] items-center gap-5 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
             >
               <span className={cn("relative size-16 overflow-hidden rounded-sm bg-muted", muted && "opacity-70")}>
-                <Image src={mediaUrl(c.imagePath)} alt="" fill sizes="64px" className="object-contain p-1" />
+                <Image src={mediaUrl(c.imagePath)} alt="" fill sizes="64px" className="object-contain p-1 cutout-shadow" />
               </span>
               <span className="grid min-w-0 gap-0.5">
                 <span className="truncate font-medium group-hover:underline group-hover:underline-offset-4">{c.name}</span>

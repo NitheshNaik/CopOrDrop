@@ -152,7 +152,7 @@ function Match({ m, rank }: { m: MatchView; rank: number }) {
         <ul className="flex flex-wrap gap-2">
           {m.pieces.map((p) => (
             <li key={p.id} className="relative size-20 overflow-hidden rounded-sm border border-border bg-muted" title={p.name}>
-              {p.imagePath && <Image src={mediaUrl(p.imagePath)} alt={p.name} fill sizes="80px" className="object-contain p-1" />}
+              {p.imagePath && <Image src={mediaUrl(p.imagePath)} alt={p.name} fill sizes="80px" className="object-contain p-1 cutout-shadow" />}
             </li>
           ))}
         </ul>

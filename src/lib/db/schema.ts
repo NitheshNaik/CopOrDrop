@@ -18,6 +18,7 @@ import {
 import {
   CATEGORIES,
   OCCASION_BANDS,
+  PHOTO_MODES,
   VISUAL_WEIGHTS,
   WEAR_TEST_STATUSES,
 } from "../wardrobe/taxonomy";
@@ -36,6 +37,7 @@ export const categoryEnum = pgEnum("garment_category", CATEGORIES);
 export const occasionBandEnum = pgEnum("occasion_band", OCCASION_BANDS);
 export const visualWeightEnum = pgEnum("visual_weight", VISUAL_WEIGHTS);
 export const wearTestStatusEnum = pgEnum("wear_test_status", WEAR_TEST_STATUSES);
+export const photoModeEnum = pgEnum("photo_mode", PHOTO_MODES);
 
 export const wardrobeItems = pgTable(
   "wardrobe_items",
@@ -52,6 +54,8 @@ export const wardrobeItems = pgTable(
     /** Paths are relative to the media root, e.g. "originals/<sha256>.jpg". */
     originalImagePath: text("original_image_path").notNull(),
     cutoutImagePath: text("cutout_image_path"),
+    /** "original": the photo was already cropped, so no cut-out is made and colours come from it. */
+    photoMode: photoModeEnum("photo_mode").notNull().default("cutout"),
     imageSha256: text("image_sha256").notNull(),
     wearCount: integer("wear_count").notNull().default(0),
     lastWornAt: timestamp("last_worn_at", { withTimezone: true }),

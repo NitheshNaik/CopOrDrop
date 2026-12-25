@@ -1,3 +1,4 @@
+import type { PhotoMode } from "./taxonomy";
 import { and, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { mkdir, writeFile } from "node:fs/promises";
 import path from "node:path";
@@ -50,7 +51,7 @@ export async function storeOriginal(bytes: Uint8Array, sha: string, kind: ImageK
   return relative;
 }
 
-export async function createItem(fields: ItemFields, photo: { relativePath: string; sha: string }): Promise<WardrobeItem> {
+export async function createItem(fields: ItemFields, photo: { relativePath: string; sha: string; mode?: PhotoMode }): Promise<WardrobeItem> {
   const confirmed = confirmedFieldPaths(fields);
   const [row] = await getDb()
     .insert(wardrobeItems)
@@ -58,6 +59,7 @@ export async function createItem(fields: ItemFields, photo: { relativePath: stri
       ...fieldColumns(fields),
       originalImagePath: photo.relativePath,
       imageSha256: photo.sha,
+      photoMode: photo.mode ?? "cutout",
       userConfirmedFields: confirmed,
       userConfirmedTags: true,
     })
@@ -153,6 +155,7 @@ export async function insertImported(items: ExportItem[]): Promise<number> {
     colorsLab: i.colors_lab,
     originalImagePath: i.original_image_path,
     cutoutImagePath: i.cutout_image_path,
+    photoMode: i.photo_mode,
     imageSha256: i.image_sha256,
     wearCount: i.wear_count,
     lastWornAt: i.last_worn_at ? new Date(i.last_worn_at) : null,

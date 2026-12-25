@@ -25,6 +25,8 @@ import { formatLength } from "@/lib/wardrobe/units";
 import { FormError, ItemCoreFields, ItemDetailFields, focusFirstError, readErrors, useDraftInUnit } from "./item-form";
 import type { ItemAiStatus } from "@/lib/ai/jobs";
 import { AiPanel } from "./ai-panel";
+import { PhotoModeChoice } from "./photo-mode-choice";
+import type { PhotoMode } from "@/lib/wardrobe/taxonomy";
 import { SwatchStrip } from "./swatch-strip";
 import { useUnit } from "./use-unit";
 import { useUnsavedChangesWarning } from "./use-unsaved-warning";
@@ -72,6 +74,30 @@ export function ItemInspector({
   const [unit] = useUnit();
   const [editing, setEditing] = useState(false);
   const [showOriginal, setShowOriginal] = useState(false);
+  const [switchingPhoto, setSwitchingPhoto] = useState(false);
+
+  async function changePhotoMode(mode: PhotoMode) {
+    if (mode === item.photoMode || switchingPhoto) return;
+    setSwitchingPhoto(true);
+    try {
+      const res = await fetch(`/api/items/${item.id}/photo-mode`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ mode }),
+      });
+      if (!res.ok) {
+        toast.error("Couldn’t change the photo.");
+        return;
+      }
+      setShowOriginal(false);
+      toast(mode === "original" ? "Using your photo as is. Colours re-read from it." : "Cutting out the background…");
+      startTransition(() => router.refresh());
+    } catch {
+      toast.error("Couldn’t reach the app server.");
+    } finally {
+      setSwitchingPhoto(false);
+    }
+  }
   const photo = showOriginal || !item.cutoutImagePath ? item.originalImagePath : item.cutoutImagePath;
   const [stored, setStored] = useState<ItemDraft>(() => draftFromItem(item, "cm"));
   const draft = useDraftInUnit(stored);
@@ -191,7 +217,7 @@ export function ItemInspector({
       </div>
 
       <div className="relative aspect-[4/5] w-full overflow-hidden rounded-md bg-muted ring-1 ring-border">
-        <Image src={mediaUrl(photo)} alt={item.name} fill sizes="(min-width: 1024px) 420px, 100vw" loading="eager" className="object-contain p-3" />
+        <Image src={mediaUrl(photo)} alt={item.name} fill sizes="(min-width: 1024px) 420px, 100vw" loading="eager" className="object-contain p-3 cutout-shadow" />
       </div>
       {item.cutoutImagePath && (
         <button
@@ -203,6 +229,7 @@ export function ItemInspector({
           {showOriginal ? "Show cut-out" : "Show original photo"}
         </button>
       )}
+      <PhotoModeChoice value={item.photoMode} onChange={changePhotoMode} disabled={switchingPhoto} />
       <SwatchStrip colors={item.colorsLab} />
 
       <h2 id="inspector-title" ref={titleRef} tabIndex={-1} className="text-3xl leading-tight font-normal text-balance break-words rounded-sm outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50">

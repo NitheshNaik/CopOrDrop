@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
 import { Readable } from "node:stream";
 import { contentTypeFor, resolveMediaPath } from "@/lib/media/paths";
+import { ensureThumb, parseThumbRequest } from "@/lib/media/thumbs";
 
 export const dynamic = "force-dynamic";
 
@@ -12,9 +13,22 @@ const REWRITTEN = new Set(["cutouts"]);
 
 export async function GET(req: Request, { params }: { params: Promise<{ path: string[] }> }) {
   const { path: segments } = await params;
-  const file = resolveMediaPath(segments);
-  const type = file && contentTypeFor(file);
-  if (!file || !type) return notFound();
+  const source = resolveMediaPath(segments);
+  if (!source || !contentTypeFor(source)) return notFound();
+
+  // ?w=640&q=75: a resized WebP (next/image asks for these through lib/media/image-loader.ts).
+  const thumb = parseThumbRequest(new URL(req.url).searchParams);
+  if (thumb === "invalid") return new Response("Unsupported size", { status: 400 });
+  let file = source;
+  let type = contentTypeFor(source)!;
+  if (thumb) {
+    try {
+      file = await ensureThumb(source, segments.join("/"), thumb);
+      type = "image/webp";
+    } catch {
+      return notFound();
+    }
+  }
 
   let size: number;
   let etag: string;

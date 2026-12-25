@@ -40,7 +40,7 @@ def test_writes_png_cutout_and_reports_foreground(tmp_path):
         max_side=2048,
         remove=fake_remove(0.5),
     )
-    assert result == {"cutout_path": "cutouts/abc.png", "width": 300, "height": 200, "foreground_ratio": 0.5}
+    assert result == {"cutout_path": "cutouts/abc.png", "width": 300, "height": 200, "foreground_ratio": 0.5, "garment_only": False}
     with Image.open(tmp_path / "cutouts" / "abc.png") as out:
         assert out.mode == "RGBA"
 
@@ -104,3 +104,100 @@ def test_rembg_firm_mask_on_real_post_process():
     assert out[20, 20] == 255  # filled in
     assert out[0, 0] == 0  # background stays clear
     assert out[37, 37] == 60  # faint areas are never made more solid than ISNet said
+
+
+# ---- garment only --------------------------------------------------------------------------
+
+from app.jobs.cutout import crop_to_content, garment_alpha  # noqa: E402
+
+
+def person_with_shirt(h=200, w=100):
+    """Whole-person cut-out (alpha) with a shirt band in rows 60–120 and trousers 120–200."""
+    alpha = np.zeros((h, w), dtype=np.uint8)
+    alpha[10:200, 30:70] = 255  # head to toe
+    upper = np.zeros_like(alpha)
+    upper[60:120, 20:80] = 255  # clothing mask is a little wider than the body cut-out
+    lower = np.zeros_like(alpha)
+    lower[120:200, 30:70] = 255
+    return alpha, {"upper": upper, "lower": lower, "full": np.zeros_like(alpha)}
+
+
+def test_garment_alpha_keeps_only_the_shirt():
+    alpha, parts = person_with_shirt()
+    out = garment_alpha(alpha, parts, "upper")
+    assert out is not None
+    assert out[30, 50] == 0  # head gone
+    assert out[160, 50] == 0  # trousers gone
+    assert out[90, 50] == 255  # shirt kept
+    assert out[90, 25] == 0  # never wider than the original cut-out
+
+
+def test_garment_alpha_unions_parts_for_long_kurtas():
+    alpha, parts = person_with_shirt()
+    parts["full"][120:160, 30:70] = 255  # the kurta's long hem reads as "full"
+    out = garment_alpha(alpha, parts, "long_top")
+    assert out[140, 50] == 255 and out[190, 50] == 0
+
+
+def test_garment_alpha_keeps_plain_cutout_without_a_wearer_or_a_garment():
+    alpha, parts = person_with_shirt()
+    nothing = {k: np.zeros_like(alpha) for k in parts}
+    assert garment_alpha(alpha, nothing, "upper") is None  # flat lay the model didn't read
+    everything = {k: np.full_like(alpha, 255) for k in parts}
+    assert garment_alpha(alpha, everything, "upper") is None  # no wearer to remove
+    assert garment_alpha(alpha, parts, "socks") is None
+
+
+def test_garment_alpha_drops_specks():
+    alpha, parts = person_with_shirt()
+    parts["upper"][15:16, 45:46] = 255  # a one-pixel "shirt" on the forehead
+    out = garment_alpha(alpha, parts, "upper")
+    assert out[15, 45] == 0
+
+
+def test_crop_to_content_keeps_a_small_margin():
+    rgba = Image.new("RGBA", (200, 200), (0, 0, 0, 0))
+    rgba.paste((10, 20, 30, 255), (50, 60, 150, 160))
+    out = crop_to_content(rgba, pad=0.1)
+    assert out.size == (120, 120)
+
+
+def test_run_cutout_garment_mode_removes_wearer_and_crops(tmp_path):
+    write_jpeg(tmp_path / "originals" / "worn.jpg", size=(100, 200))
+    alpha, parts = person_with_shirt()
+
+    def remove(image, model):
+        rgba = image.convert("RGBA")
+        rgba.putalpha(Image.fromarray(alpha))
+        return rgba
+
+    result = run_cutout(
+        {"image_path": "originals/worn.jpg", "output_path": "cutouts/worn.png", "garment": "upper"},
+        "isnet-general-use",
+        media_dir=str(tmp_path),
+        max_side=2048,
+        remove=remove,
+        segment_cloth=lambda image: parts,
+    )
+    assert result["garment_only"] is True
+    assert result["height"] < 100  # cropped to the shirt band, not the whole person
+
+
+def test_run_cutout_ignores_garment_without_segmenter(tmp_path):
+    write_jpeg(tmp_path / "originals" / "a.jpg")
+    result = run_cutout(
+        {"image_path": "originals/a.jpg", "output_path": "cutouts/a.png", "garment": "upper"},
+        "m",
+        media_dir=str(tmp_path),
+        max_side=2048,
+        remove=fake_remove(0.5),
+    )
+    assert result["garment_only"] is False
+
+
+def test_transparent_pixels_are_blanked(tmp_path):
+    write_jpeg(tmp_path / "originals" / "b.jpg")
+    run_cutout({"image_path": "originals/b.jpg", "output_path": "cutouts/b.png"}, "m", media_dir=str(tmp_path), max_side=2048, remove=fake_remove(0.5))
+    with Image.open(tmp_path / "cutouts" / "b.png") as out:
+        assert out.getpixel((0, 199)) == (0, 0, 0, 0)
+        assert out.getpixel((0, 0))[3] == 255

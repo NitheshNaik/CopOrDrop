@@ -264,7 +264,7 @@ function Choice({
             {card.pieces.map((p) => (
               <div key={p.slot} className="relative">
                 {p.imagePath ? (
-                  <Image src={mediaUrl(p.imagePath)} alt="" fill sizes="(min-width: 1024px) 30vw, 50vw" className="object-contain p-2" />
+                  <Image src={mediaUrl(p.imagePath)} alt="" fill sizes="(min-width: 1024px) 30vw, 50vw" className="object-contain p-2 cutout-shadow" />
                 ) : (
                   <span className="absolute inset-0 grid place-items-center text-xs text-muted-foreground">{SLOT_LABELS[p.slot]}</span>
                 )}

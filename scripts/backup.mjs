@@ -19,7 +19,8 @@ await run("docker", ["compose", "exec", "-T", "db", "pg_dump", "-U", user, "-d",
 // Photos are already compressed, so a plain (uncompressed) tar is faster and just as small.
 const tarPath = path.join(dir, "media.tar");
 console.log("2/2  Archiving media/ …");
-await run("tar", ["-cf", relFromRoot(tarPath), "media"]);
+// Resized copies (media/.thumbs) are rebuilt on demand: leave them out.
+await run("tar", ["-cf", relFromRoot(tarPath), "--exclude=media/.thumbs", "media"]);
 
 const manifest = {
   createdAt: new Date().toISOString(),

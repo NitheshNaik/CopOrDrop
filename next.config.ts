@@ -7,8 +7,10 @@ const nextConfig: NextConfig = {
   // hot-reload socket, which leaves pages unhydrated (no button works). We browse on 127.0.0.1.
   allowedDevOrigins: ["127.0.0.1"],
   images: {
-    // Only closet photos served by our own media route may be resized.
-    localPatterns: [{ pathname: "/api/media/**", search: "" }],
+    // Our media route resizes (lib/media/thumbs.ts). Next's own optimizer fetches images from
+    // inside the server without a Host header, which the localhost guard in src/proxy.ts refuses.
+    loader: "custom",
+    loaderFile: "./src/lib/media/image-loader.ts",
   },
 };
 

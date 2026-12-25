@@ -11,12 +11,15 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { emptyDraft, draftToPayload, type ItemDraft } from "@/lib/wardrobe/draft";
 import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
 import { FormError, ItemCoreFields, ItemDetailFields, focusFirstError, readErrors, useDraftInUnit } from "./item-form";
+import type { PhotoMode } from "@/lib/wardrobe/taxonomy";
+import { PhotoModeChoice } from "./photo-mode-choice";
 import { PhotoPicker } from "./photo-picker";
 
 export function AddItemDialog({ filters, triggerLabel = "Add garment" }: { filters: ClosetFilters; triggerLabel?: string }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const [photoMode, setPhotoMode] = useState<PhotoMode>("cutout");
   const [stored, setStored] = useState<ItemDraft>(() => emptyDraft("cm"));
   const draft = useDraftInUnit(stored);
   const [errors, setErrors] = useState<Record<string, string>>({});
@@ -29,6 +32,7 @@ export function AddItemDialog({ filters, triggerLabel = "Add garment" }: { filte
 
   const reset = () => {
     setFile(null);
+    setPhotoMode("cutout");
     setStored(emptyDraft("cm"));
     setErrors({});
     setDuplicateOf(null);
@@ -57,6 +61,7 @@ export function AddItemDialog({ filters, triggerLabel = "Add garment" }: { filte
       const body = new FormData();
       body.set("photo", file!);
       body.set("fields", JSON.stringify(payload));
+      body.set("photo_mode", photoMode);
       const res = await fetch("/api/items", { method: "POST", body });
       if (res.ok) {
         const { item } = (await res.json()) as { item: { id: string } };
@@ -94,20 +99,23 @@ export function AddItemDialog({ filters, triggerLabel = "Add garment" }: { filte
 
         <form ref={formRef} onSubmit={submit} noValidate className="grid gap-8">
           <div className="grid gap-6 sm:grid-cols-[minmax(0,15rem)_1fr]">
-            <PhotoPicker
-              file={file}
-              error={errors.photo}
-              onFile={(f, err) => {
-                setFile(f);
-                setDuplicateOf(null);
-                setErrors((prev) => {
-                  const next = { ...prev };
-                  delete next.photo;
-                  if (err) next.photo = err;
-                  return next;
-                });
-              }}
-            />
+            <div className="grid content-start gap-4">
+              <PhotoPicker
+                file={file}
+                error={errors.photo}
+                onFile={(f, err) => {
+                  setFile(f);
+                  setDuplicateOf(null);
+                  setErrors((prev) => {
+                    const next = { ...prev };
+                    delete next.photo;
+                    if (err) next.photo = err;
+                    return next;
+                  });
+                }}
+              />
+              <PhotoModeChoice value={photoMode} onChange={setPhotoMode} disabled={saving} />
+            </div>
             <ItemCoreFields draft={draft} onChange={setStored} errors={errors} />
           </div>
 

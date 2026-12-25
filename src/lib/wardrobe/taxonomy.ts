@@ -106,6 +106,20 @@ export const CRAFT_ORIGIN_SUGGESTIONS = [
 ] as const;
 
 export const WEAR_TEST_STATUSES = ["trial_30d", "core_staple", "archived"] as const;
+
+/**
+ * How a garment's photo is shown and read. "cutout": the background (and wearer) is removed by
+ * the AI worker. "original": the photo is used as uploaded, for photos already cropped clean.
+ */
+export const PHOTO_MODES = ["cutout", "original"] as const;
+export type PhotoMode = (typeof PHOTO_MODES)[number];
+export const PHOTO_MODE_LABELS: Record<PhotoMode, string> = {
+  cutout: "Remove background",
+  original: "Keep photo as is",
+};
+export function isPhotoMode(v: unknown): v is PhotoMode {
+  return typeof v === "string" && (PHOTO_MODES as readonly string[]).includes(v);
+}
 export type WearTestStatus = (typeof WEAR_TEST_STATUSES)[number];
 
 export const WEAR_TEST_LABELS: Record<WearTestStatus, string> = {

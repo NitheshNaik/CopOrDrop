@@ -25,3 +25,16 @@ def test_switching_model_replaces_session():
     cache.get("a")
     assert cache.get("b") == {"name": "b"}
     assert cache.loaded == "b"
+
+
+def test_capacity_two_keeps_both_models_and_drops_least_recent():
+    made = []
+    cache = SessionCache(lambda name: made.append(name) or {"name": name}, idle_s=60, capacity=2)
+    a = cache.get("isnet")
+    cache.get("cloth")
+    assert cache.get("isnet") is a  # still loaded: no reload per photo
+    assert made == ["isnet", "cloth"]
+    cache.get("third")  # evicts "cloth", the least recently used
+    cache.get("cloth")
+    assert made == ["isnet", "cloth", "third", "cloth"]
+    assert cache.loaded == "cloth"

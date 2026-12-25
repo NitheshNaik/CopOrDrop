@@ -36,6 +36,7 @@ describe("toExportItem / buildExport", () => {
       colorsLab: [],
       originalImagePath: kurta!.original_image_path,
       cutoutImagePath: null,
+      photoMode: "cutout",
       imageSha256: kurta!.image_sha256,
       wearCount: 3,
       lastWornAt: new Date("2026-11-02T18:30:00.000Z"),

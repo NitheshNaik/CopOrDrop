@@ -342,7 +342,7 @@ export function OutfitStudio({
                         const p = o.pieces[s];
                         return (
                           <span key={s} className="relative aspect-square overflow-hidden rounded-sm bg-secondary">
-                            {p?.imagePath && <Image src={mediaUrl(p.imagePath)} alt="" fill sizes="56px" className="object-contain p-0.5" />}
+                            {p?.imagePath && <Image src={mediaUrl(p.imagePath)} alt="" fill sizes="56px" className="object-contain p-0.5 cutout-shadow" />}
                           </span>
                         );
                       })}

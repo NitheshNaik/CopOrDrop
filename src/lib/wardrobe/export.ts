@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { WardrobeItem } from "@/lib/db/schema";
-import { SUB_CATEGORIES } from "./taxonomy";
+import { PHOTO_MODES, SUB_CATEGORIES } from "./taxonomy";
 import { garmentSpecsSchema, itemFieldsSchema } from "./validation";
 
 export const EXPORT_FORMAT = "copordrop.wardrobe";
@@ -33,6 +33,8 @@ export const exportItemSchema = z
         colors_lab: z.array(paletteColorSchema).max(8).default([]),
         original_image_path: z.string().regex(/^originals\/[0-9a-f]{64}\.(jpg|png|webp)$/),
         cutout_image_path: z.string().regex(/^cutouts\/[A-Za-z0-9._-]+$/).nullable(),
+        // Older exports have no photo mode: they were all cut-outs.
+        photo_mode: z.enum(PHOTO_MODES).default("cutout"),
         image_sha256: z.string().regex(SHA),
         wear_count: z.number().int().min(0),
         last_worn_at: isoDate.nullable(),
@@ -71,6 +73,7 @@ export function toExportItem(row: WardrobeItem): ExportItem {
     colors_lab: row.colorsLab,
     original_image_path: row.originalImagePath,
     cutout_image_path: row.cutoutImagePath,
+    photo_mode: row.photoMode,
     image_sha256: row.imageSha256,
     wear_count: row.wearCount,
     last_worn_at: row.lastWornAt?.toISOString() ?? null,

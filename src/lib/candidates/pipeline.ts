@@ -1,5 +1,6 @@
 // Pre-purchase checks through the shared single-worker AI queue: cut-out (colours) and tags.
 // Same "user edits are sacred" rules as closet items (planTagApplication).
+import { cutoutInput } from "@/lib/ai/garment";
 import { and, desc, eq, inArray, isNotNull, isNull } from "drizzle-orm";
 import { paletteFromFile, wakeWorker, type ItemAiStatus } from "@/lib/ai/jobs";
 import type { PaletteColor } from "@/lib/ai/colors";
@@ -19,7 +20,8 @@ export async function enqueueCandidateJobs(c: CandidateCheck): Promise<void> {
   const db = getDb();
   const cutout = candidateCutoutPath(c.imageSha256);
   const planned = [
-    { kind: "cutout" as const, model: env.CUTOUT_MODEL, input: { image_path: c.imagePath, output_path: cutout } },
+    // Shop photos are often on a model: keep only the garment (see ai/garment.ts).
+    { kind: "cutout" as const, model: env.CUTOUT_MODEL, input: cutoutInput(c.category, c.imagePath, cutout).input },
     {
       kind: "tag" as const,
       model: env.OLLAMA_MODEL,

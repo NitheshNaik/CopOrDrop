@@ -5,7 +5,6 @@ import type { ItemAiStatus } from "@/lib/ai/jobs";
 import { JOB_LABELS } from "@/lib/ai/labels";
 import { mediaUrl } from "@/lib/media/url";
 import { CATEGORY_LABELS, subCategoryLabel } from "@/lib/wardrobe/taxonomy";
-import { dominantHex, swatchStyle } from "@/lib/ui/swatch";
 import { cn } from "@/lib/utils";
 
 export function ItemCard({
@@ -47,12 +46,11 @@ export function ItemCard({
         <div
           className={cn(
             "crt relative aspect-[4/5] overflow-hidden rounded-md border-2 border-border bg-well transition-colors",
-            // Swatch tile: tinted from the garment's own colour; hover only strengthens the hairline.
+            // One neutral tile for every garment; the cut-out's soft shadow separates it. Hover strengthens the hairline.
             selected
               ? "border-primary"
               : "group-hover:border-muted-foreground",
           )}
-          style={swatchStyle(dominantHex(item.colorsLab))}
         >
           <Image
             src={mediaUrl(item.cutoutImagePath ?? item.originalImagePath)}
@@ -60,7 +58,7 @@ export function ItemCard({
             fill
             sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
             loading={eager ? "eager" : "lazy"}
-            className="object-contain p-2"
+            className="cutout-shadow object-contain p-2"
           />
         </div>
         <div className="mt-2.5 grid gap-0.5">

@@ -1,7 +1,9 @@
+import { cutoutInput } from "@/lib/ai/garment";
 import { and, desc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { getDb } from "@/lib/db/client";
 import { aiJobs, wardrobeItems, type AiJob, type AiJobKind, type AiJobStatus, type WardrobeItem } from "@/lib/db/schema";
+import type { PhotoMode } from "@/lib/wardrobe/taxonomy";
 import { getServerEnv } from "@/lib/env";
 import { resolveMediaPath } from "@/lib/media/paths";
 import { withFitConfidence } from "@/lib/wardrobe/validation";
@@ -38,21 +40,24 @@ interface PlannedJob {
   memoKey?: Record<string, string>;
 }
 
-function jobsFor(item: WardrobeItem): PlannedJob[] {
-  const env = getServerEnv();
+export function jobsFor(item: Pick<WardrobeItem, "category" | "name" | "imageSha256" | "originalImagePath" | "photoMode">, env = getServerEnv()): PlannedJob[] {
+  // "Keep photo as is": the photo is already cropped, so there is no cut-out to make or prefer.
+  const keepOriginal = item.photoMode === "original";
   const cutout = cutoutPathFor(item.imageSha256);
+  const cutoutJob: PlannedJob = {
+    kind: "cutout",
+    model: env.CUTOUT_MODEL,
+    // Worn photos: keep only this garment, not the wearer (see ai/garment.ts).
+    ...cutoutInput(item.category, item.originalImagePath, cutout),
+  };
   return [
-    {
-      kind: "cutout",
-      model: env.CUTOUT_MODEL,
-      input: { image_path: item.originalImagePath, output_path: cutout },
-    },
+    ...(keepOriginal ? [] : [cutoutJob]),
     {
       kind: "tag",
       model: env.OLLAMA_MODEL,
       input: {
         image_path: item.originalImagePath,
-        prefer_image_path: cutout,
+        prefer_image_path: keepOriginal ? item.originalImagePath : cutout,
         category: item.category,
         prompt: tagPrompt(item.category, item.name),
         schema: tagJsonSchema(item.category),
@@ -66,10 +71,11 @@ function jobsFor(item: WardrobeItem): PlannedJob[] {
  * Queue cut-out + tagging for an item. Identical photos reuse earlier results
  * (SHA-256 memoization) unless `force` is set. Never queues duplicates.
  */
-export async function enqueueItemJobs(item: WardrobeItem, { force = false } = {}): Promise<void> {
+export async function enqueueItemJobs(item: WardrobeItem, { force = false, only }: { force?: boolean; only?: AiJobKind[] } = {}): Promise<void> {
   const db = getDb();
+  if (item.photoMode === "original") await colorsFromOriginal(item);
   let queued = false;
-  for (const job of jobsFor(item)) {
+  for (const job of jobsFor(item).filter((j) => !only || only.includes(j.kind))) {
     const active = await db
       .select({ id: aiJobs.id })
       .from(aiJobs)
@@ -145,6 +151,42 @@ export async function paletteFromFile(relative: string): Promise<PaletteColor[]>
   return extractPalette(new Uint8Array(data.buffer, data.byteOffset, data.length));
 }
 
+/**
+ * "Keep photo as is": read the colours from the uploaded photo itself (a transparent PNG's
+ * clear pixels are skipped) and drop any cut-out. Colours the user set stay.
+ */
+export async function colorsFromOriginal(item: Pick<WardrobeItem, "id" | "originalImagePath">): Promise<void> {
+  const palette = await paletteFromFile(item.originalImagePath).catch(() => [] as PaletteColor[]);
+  await getDb().transaction(async (tx) => {
+    const [current] = await tx.select().from(wardrobeItems).where(eq(wardrobeItems.id, item.id)).for("update");
+    if (!current || current.photoMode !== "original") return;
+    const keepColors = current.userConfirmedFields.includes("colors_lab");
+    await tx
+      .update(wardrobeItems)
+      .set({ cutoutImagePath: null, ...(keepColors ? {} : { colorsLab: palette }) })
+      .where(eq(wardrobeItems.id, item.id));
+  });
+}
+
+/**
+ * Switch a garment between a cut-out and its photo as uploaded. Back to "cutout" reuses an
+ * earlier cut-out of the same photo when there is one, so switching back and forth is instant.
+ */
+export async function setPhotoMode(id: string, mode: PhotoMode): Promise<WardrobeItem | null> {
+  const [item] = await getDb()
+    .update(wardrobeItems)
+    .set({ photoMode: mode, updatedAt: new Date() })
+    .where(and(eq(wardrobeItems.id, id), isNull(wardrobeItems.deletedAt)))
+    .returning();
+  if (!item) return null;
+  if (mode === "original") await colorsFromOriginal(item);
+  else {
+    await enqueueItemJobs(item, { only: ["cutout"] });
+    await applyFinishedJobs([id]);
+  }
+  return item;
+}
+
 /** Mark a job applied exactly once; returns false if someone else already did. */
 async function claimApply(tx: Parameters<Parameters<ReturnType<typeof getDb>["transaction"]>[0]>[0], jobId: string) {
   const rows = await tx
@@ -165,7 +207,8 @@ async function applyJob(job: AiJob): Promise<boolean> {
     return db.transaction(async (tx) => {
       if (!(await claimApply(tx, job.id))) return false;
       const [item] = await tx.select().from(wardrobeItems).where(eq(wardrobeItems.id, job.itemId!)).for("update");
-      if (!item) return true;
+      // Switched to "keep photo as is" while the cut-out was running: the result isn't wanted.
+      if (!item || item.photoMode === "original") return true;
       const keepColors = item.userConfirmedFields.includes("colors_lab");
       await tx
         .update(wardrobeItems)

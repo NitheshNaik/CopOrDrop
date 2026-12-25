@@ -8,7 +8,6 @@ import { formatInrRange, plural } from "@/lib/invest/format";
 import type { GhostView } from "@/lib/invest/ghosts";
 import type { OutfitView, PieceView } from "@/lib/outfits/generate";
 import { mediaUrl } from "@/lib/media/url";
-import { swatchStyle } from "@/lib/ui/swatch";
 import { cn } from "@/lib/utils";
 import { SLOT_LABELS, type Slot } from "@/lib/wear/vocab";
 
@@ -141,7 +140,6 @@ function SlotCard({
     <figure className={cn(AREAS[slot], "group grid min-h-0 grid-rows-[minmax(0,1fr)_auto] gap-1")}>
       <div
         className={cn("crt relative min-h-0 overflow-hidden rounded-md border-2 border-border bg-well transition-colors", locked && "border-primary")}
-        style={swatchStyle(piece.hex)}
       >
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.div
@@ -158,7 +156,7 @@ function SlotCard({
                 alt={piece.name}
                 fill
                 sizes={big ? "(min-width: 1024px) 26vw, 40vw" : "(min-width: 1024px) 16vw, 28vw"}
-                className={cn("object-contain", big ? "p-4" : "p-2.5")}
+                className={cn("cutout-shadow object-contain", big ? "p-4" : "p-2.5")}
               />
             ) : (
               <span className="flex h-full items-center justify-center p-3 text-center text-sm text-muted-foreground">{piece.name}</span>
