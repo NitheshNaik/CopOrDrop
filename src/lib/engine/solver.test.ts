@@ -206,3 +206,30 @@ describe("solve: locks, gaps and determinism", () => {
     expect(performance.now() - t).toBeLessThan(3000);
   });
 });
+
+describe("solve: says what went unscored", () => {
+  it("notes missing body measurements, door logs and fabric weights as info", () => {
+    const noWeight = ITEMS.map((i) => ({ ...i, weightTier: null }));
+    const o = solve(input({ items: noWeight, body: null, weather: summarize(WEATHER.coolEvening) })).outfits[0]!;
+    const info = o.reasons.filter((r) => r.tone === "info").map((r) => r.text);
+    expect(info).toContain("Fit isn't scored: add your body measurements in Profile");
+    expect(info).toContain("No door logs yet, so wear history can't back this look");
+    expect(info.some((t) => t.startsWith("Weather can't judge ") && t.endsWith(": no fabric weight set"))).toBe(true);
+  });
+
+  it("stays quiet about what it could score", () => {
+    const logs: LoggedWear[] = [];
+    const o = solve(input({ weather: null, proof: buildProofIndex(logs) })).outfits[0]!;
+    // Fixtures carry body + garment measurements, so fit is scored; weather is off, so no weather note.
+    expect(o.reasons.some((r) => r.tone === "info" && r.kind === "weather")).toBe(false);
+    if (o.breakdown.fit !== null) expect(o.reasons.some((r) => r.text.startsWith("Fit isn't scored"))).toBe(false);
+  });
+});
+
+describe("solve: neutral weather is explained", () => {
+  it("names pieces whose fabric weight neither helps nor hurts", () => {
+    const mid = ITEMS.map((i) => ({ ...i, weightTier: "mid" as const }));
+    const o = solve(input({ items: mid, weather: summarize(WEATHER.hotHumid) })).outfits[0]!;
+    expect(o.reasons.some((r) => r.tone === "info" && r.kind === "weather" && r.text.includes("fabric weight neither helps nor hurts"))).toBe(true);
+  });
+});

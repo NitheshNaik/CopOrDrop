@@ -98,6 +98,13 @@ interface Unary {
   rank: number;
 }
 
+/** Slots whose fabric weight decides how they wear in heat or cold. */
+const FABRIC_SLOTS = new Set<Slot>(["top", "bottom", "layer", "drape"]);
+
+function listNames(names: string[]): string {
+  return names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
 function daysSince(iso: string | null, now: Date): number | null {
   return iso ? Math.floor((now.getTime() - new Date(iso).getTime()) / DAY_MS) : null;
 }
@@ -203,7 +210,7 @@ export function solve(input: SolveInput): SolveResult {
     return list.length ? list : [null];
   };
 
-  const missingSlots = CORE.filter((s) => !(s in locks) && !(bySlot.get(s)?.length));
+  const missingSlots = CORE.filter((s) => !(s in locks) && !bySlot.get(s)?.length);
   const maxStatements = maxStatementPieces(input.occasion);
 
   // 1. Core combinations. Pairs first: every top × bottom is judged on colour as well as piece
@@ -218,7 +225,13 @@ export function solve(input: SolveInput): SolveResult {
     for (const bottom of options("bottom", PAIR_PIECE_K)) {
       if (statementCount([top?.item, bottom?.item]) > maxStatements) continue;
       if (pairingRejection({ top: top?.item, bottom: bottom?.item })) continue;
-      const colour = top && bottom ? checker.harmony([["top", top.item], ["bottom", bottom.item]]) : 0.5;
+      const colour =
+        top && bottom
+          ? checker.harmony([
+              ["top", top.item],
+              ["bottom", bottom.item],
+            ])
+          : 0.5;
       const pieceRank = ((top?.rank ?? 0.5) + (bottom?.rank ?? 0.5)) / 2;
       pairs.push({ top, bottom, quick: 0.5 * colour + 0.5 * pieceRank });
     }
@@ -300,10 +313,7 @@ export function solve(input: SolveInput): SolveResult {
   picked.sort((a, b) => order(b) - order(a) || a.key.localeCompare(b.key));
   const bestScore = picked[0]?.score ?? 0;
   // "Untried" only means something once there is wear history to compare against.
-  const stretch =
-    input.proof.logCount > 0
-      ? (pool.find((o) => o.untried && o.score >= bestScore * 0.8 && !picked.some((p) => p.key === o.key)) ?? null)
-      : null;
+  const stretch = input.proof.logCount > 0 ? (pool.find((o) => o.untried && o.score >= bestScore * 0.8 && !picked.some((p) => p.key === o.key)) ?? null) : null;
 
   return { outfits: picked, stretch, missingSlots, candidates };
 }
@@ -346,11 +356,7 @@ function keyOf(p: { top: Unary | null; bottom: Unary | null; shoes: Unary | null
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 
 /** Score a concrete outfit; also used to re-score a fully locked (swapped) outfit. */
-export function scoreOutfit(
-  pieces: Partial<Record<Slot, EngineItem | undefined>>,
-  input: SolveInput,
-  unary: Map<string, Unary>,
-): ScoredOutfit {
+export function scoreOutfit(pieces: Partial<Record<Slot, EngineItem | undefined>>, input: SolveInput, unary: Map<string, Unary>): ScoredOutfit {
   const clean = compact(pieces);
   const slots = SLOT_ORDER.filter((s) => clean[s]);
   const items = slots.map((s) => clean[s]!);
@@ -383,7 +389,11 @@ export function scoreOutfit(
   const fit = mean(fitVals);
   for (const u of us) reasons.push(...u.fitNotes);
 
-  const proofR = outfitProof(items.map((i) => i.id), input.proof, { top: clean.top?.id, bottom: clean.bottom?.id });
+  const proofR = outfitProof(
+    items.map((i) => i.id),
+    input.proof,
+    { top: clean.top?.id, bottom: clean.bottom?.id },
+  );
   if (proofR.coreWornCount > 0) {
     reasons.push({
       kind: "proof",
@@ -419,6 +429,30 @@ export function scoreOutfit(
     if (i.tailoringNote) flags.push(`${i.name}: tailoring pending (${i.tailoringNote})`);
     if (i.occasionBands.length === 0) flags.push(`${i.name} has no occasions set yet`);
   }
+
+  // Say what went unscored, so a middling bar is never a mystery ("Neutral or not scored" in Why this works).
+  if (w) {
+    const silent = slots.filter((sl, k) => FABRIC_SLOTS.has(sl) && clean[sl]!.weightTier === null && us[k]!.weatherNotes.length === 0);
+    if (silent.length) {
+      reasons.push({ kind: "weather", tone: "info", text: `Weather can't judge ${listNames(silent.map((sl) => clean[sl]!.name))}: no fabric weight set` });
+    }
+    const neutral = slots.filter((sl, k) => FABRIC_SLOTS.has(sl) && clean[sl]!.weightTier !== null && us[k]!.weatherNotes.length === 0);
+    if (neutral.length) {
+      reasons.push({
+        kind: "weather",
+        tone: "info",
+        text: `${listNames(neutral.map((sl) => clean[sl]!.name))}: fabric weight neither helps nor hurts at ${w.dayFeelsC}°C feels-like`,
+      });
+    }
+  }
+  if (fit === null) {
+    reasons.push({
+      kind: "fit",
+      tone: "info",
+      text: input.body ? "Fit isn't scored: these pieces have no garment measurements yet" : "Fit isn't scored: add your body measurements in Profile",
+    });
+  }
+  if (input.proof.logCount === 0) reasons.push({ kind: "proof", tone: "info", text: "No door logs yet, so wear history can't back this look" });
 
   // Taste and inspiration are soft nudges, never guardrail overrides: if any piece is strongly
   // wrong for the weather or fits badly, they are capped at neutral so they can't lift it.
