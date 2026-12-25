@@ -23,7 +23,7 @@ const item = (over: Partial<TaggableItem> = {}): TaggableItem => ({
 });
 
 const tag: TagResult = {
-  sub_category: "angrakha",
+  sub_category: "long_kurta",
   visual_weight: "block_print",
   craft_origin: "kalamkari",
   fabric_primary: "cotton",
@@ -40,7 +40,7 @@ describe("planTagApplication", () => {
   it("fills every empty, unconfirmed field and records it as AI-filled", () => {
     const { patch, suggestions } = planTagApplication(item(), tag, "m", NOW);
     expect(patch).toMatchObject({
-      subCategory: "angrakha",
+      subCategory: "long_kurta",
       visualWeight: "block_print",
       craftOrigin: "kalamkari",
       occasionBands: ["festive_day", "casual_hangout"],

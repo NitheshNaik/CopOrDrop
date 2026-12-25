@@ -27,7 +27,7 @@ describe("style features", () => {
     const allWhite = f(["White chikankari kurta", "White cotton pyjama", "Tan kolhapuris"]);
     expect(allWhite).toMatchObject({ neutral_share: 1, monochrome: 1, dark_bottom: 0 });
     expect(allWhite.contrast).toBeLessThan(0.02);
-    const contrast = f(["White oxford shirt", "Charcoal trousers", "Black oxfords", "Mustard Nehru jacket"]);
+    const contrast = f(["White oxford shirt", "Charcoal trousers", "Black oxfords", "Mustard silk jacket"]);
     expect(contrast.contrast).toBeGreaterThan(0.6);
     expect(contrast).toMatchObject({ layered: 1, dark_bottom: 1 });
     expect(f(["Indigo block-print kurta", "White cotton pyjama", "Gold embroidered juttis"]).statement).toBe(1);

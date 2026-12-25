@@ -11,7 +11,6 @@ export const CATEGORIES = [
   "hat",
   "accessory",
   "kurta",
-  "nehru_jacket",
   "dupatta",
   "ethnic_bottom",
 ] as const;
@@ -28,24 +27,26 @@ export const CATEGORY_LABELS: Record<Category, string> = {
   hat: "Hat",
   accessory: "Accessory",
   kurta: "Kurta",
-  nehru_jacket: "Nehru jacket",
   dupatta: "Dupatta",
   ethnic_bottom: "Ethnic bottom",
 };
 
 export const CATEGORY_GROUPS: { label: string; categories: Category[] }[] = [
   { label: "Western", categories: ["shirt", "tshirt", "pants", "shorts", "outerwear"] },
-  { label: "Indian & fusion", categories: ["kurta", "nehru_jacket", "dupatta", "ethnic_bottom"] },
+  { label: "Indian & fusion", categories: ["kurta", "dupatta", "ethnic_bottom"] },
   { label: "Footwear & extras", categories: ["shoes", "socks", "hat", "accessory"] },
 ];
 
 /** Categories with a closed sub-category list. Others accept short free text. */
 export const SUB_CATEGORIES: Partial<Record<Category, readonly string[]>> = {
+  kurta: ["long_kurta", "short_kurta"],
   ethnic_bottom: ["pyjama", "palazzo", "dhoti_tapered"],
   shoes: ["sneakers", "loafers", "formal_leather", "sandals_juttis_kolhapuris", "boots"],
 };
 
 export const SUB_CATEGORY_LABELS: Record<string, string> = {
+  long_kurta: "Long kurta",
+  short_kurta: "Short kurta",
   pyjama: "Pyjama",
   palazzo: "Palazzo",
   dhoti_tapered: "Tapered dhoti",
@@ -55,6 +56,9 @@ export const SUB_CATEGORY_LABELS: Record<string, string> = {
   sandals_juttis_kolhapuris: "Sandals, juttis & kolhapuris",
   boots: "Boots",
 };
+
+/** How a model tells the two kurta lengths apart (AI tagging prompts). */
+export const KURTA_LENGTH_HINT = "long_kurta ends at the knee or below, short_kurta ends at the hip or mid-thigh";
 
 /** Label for a sub-category: known ones from the list, free text with underscores shown as spaces. */
 export function subCategoryLabel(value: string): string {

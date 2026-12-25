@@ -4,7 +4,7 @@ import { maxStatementPieces, pairingPenalty, pairingRejection, slotBlockedReason
 describe("slots", () => {
   it("maps Indian and Western categories to slots", () => {
     expect(slotFor("kurta")).toBe("top");
-    expect(slotFor("nehru_jacket")).toBe("layer");
+    expect(slotFor("outerwear")).toBe("layer");
     expect(slotFor("ethnic_bottom")).toBe("bottom");
     expect(slotFor("dupatta")).toBe("drape");
     expect(slotFor("accessory")).toBeNull();

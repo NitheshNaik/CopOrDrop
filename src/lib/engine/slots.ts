@@ -5,7 +5,6 @@ import type { Slot } from "@/lib/wear/vocab";
 const SLOT_OF: Record<Category, Slot | null> = {
   hat: "hat",
   outerwear: "layer",
-  nehru_jacket: "layer",
   shirt: "top",
   tshirt: "top",
   kurta: "top",

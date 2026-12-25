@@ -69,6 +69,6 @@ describe("colorHarmony", () => {
 describe("menswear neutrals", () => {
   it("treats beige, khaki, tan and navy as neutrals but not sky blue or pink", () => {
     for (const n of ["Beige khadi kurta", "Khaki chinos", "Navy tee", "Charcoal trousers"]) expect(isNeutral(byName(n).colors[0]!.lab)).toBe(true);
-    for (const n of ["Sky linen shirt", "Pink bandhani dupatta", "Mustard Nehru jacket"]) expect(isNeutral(byName(n).colors[0]!.lab)).toBe(false);
+    for (const n of ["Sky linen shirt", "Pink bandhani dupatta", "Mustard silk jacket"]) expect(isNeutral(byName(n).colors[0]!.lab)).toBe(false);
   });
 });

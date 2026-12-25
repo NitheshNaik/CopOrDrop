@@ -37,7 +37,7 @@ export function targetBand(q: BandQuery): Band | null {
       const table =
         q.category === "kurta"
           ? KURTA_CHEST
-          : q.category === "outerwear" || q.category === "nehru_jacket"
+          : q.category === "outerwear"
             ? LAYER_CHEST
             : knit || q.category === "tshirt"
               ? KNIT_TOP_CHEST

@@ -655,8 +655,8 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000014",
-      "name": "Mustard Nehru jacket",
-      "category": "nehru_jacket",
+      "name": "Mustard silk jacket",
+      "category": "outerwear",
       "subCategory": null,
       "occasionBands": [
         "festive_day",
@@ -703,8 +703,8 @@
     },
     {
       "id": "00000000-0000-4000-8000-000000000015",
-      "name": "Black brocade Nehru jacket",
-      "category": "nehru_jacket",
+      "name": "Black brocade jacket",
+      "category": "outerwear",
       "subCategory": null,
       "occasionBands": [
         "wedding_evening"

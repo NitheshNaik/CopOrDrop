@@ -63,8 +63,11 @@ describe("changeCategory", () => {
     const shoes = changeCategory({ ...emptyDraft("cm"), category: "shoes", sub_category: "loafers" }, "kurta");
     expect(shoes.sub_category).toBe("");
 
-    const freeText = changeCategory({ ...emptyDraft("cm"), category: "kurta", sub_category: "Angrakha" }, "shirt");
-    expect(freeText.sub_category).toBe("Angrakha");
+    const kurta = changeCategory({ ...emptyDraft("cm"), category: "kurta", sub_category: "long_kurta" }, "shirt");
+    expect(kurta.sub_category).toBe("");
+
+    const freeText = changeCategory({ ...emptyDraft("cm"), category: "shirt", sub_category: "Oxford" }, "tshirt");
+    expect(freeText.sub_category).toBe("Oxford");
   });
 });
 

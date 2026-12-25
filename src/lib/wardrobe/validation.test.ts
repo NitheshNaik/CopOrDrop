@@ -41,8 +41,11 @@ describe("itemFieldsSchema", () => {
     expect(itemFieldsSchema.safeParse({ ...base, category: "ethnic_bottom", sub_category: "palazzo" }).success).toBe(true);
     const bad = itemFieldsSchema.safeParse({ ...base, category: "ethnic_bottom", sub_category: "jeans" });
     expect(bad.success).toBe(false);
+    // Kurtas are long or short, nothing else.
+    expect(itemFieldsSchema.safeParse({ ...base, sub_category: "short_kurta" }).success).toBe(true);
+    expect(itemFieldsSchema.safeParse({ ...base, sub_category: "angrakha" }).success).toBe(false);
     // Open categories accept short free text.
-    expect(itemFieldsSchema.safeParse({ ...base, sub_category: "Angrakha" }).success).toBe(true);
+    expect(itemFieldsSchema.safeParse({ ...base, category: "shirt", sub_category: "Oxford" }).success).toBe(true);
   });
 
   it("rejects measurements that don't belong to the category", () => {

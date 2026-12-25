@@ -6,6 +6,7 @@ import {
   DRAPES,
   OCCASION_BANDS,
   STRETCH_LEVELS,
+  KURTA_LENGTH_HINT,
   SUB_CATEGORIES,
   VISUAL_WEIGHTS,
   WEIGHT_TIERS,
@@ -54,7 +55,7 @@ export function tagPrompt(category: Category, name: string): string {
     `The owner says this is a ${CATEGORY_LABELS[category].toLowerCase()} called "${name}".`,
     `Reply with JSON only, matching the schema. Use null for anything you cannot see clearly. Never guess hidden details.`,
     subs
-      ? `sub_category: one of ${subs.join(", ")}, or null.`
+      ? `sub_category: one of ${subs.join(", ")}, or null.${category === "kurta" ? ` ${KURTA_LENGTH_HINT[0]!.toUpperCase()}${KURTA_LENGTH_HINT.slice(1)}.` : ""}`
       : `sub_category: a short common style name in plain lower-case words (e.g. "oxford", "angrakha", "button down"), or null.`,
     `visual_weight: plain (solid colour), subtle_weave (texture or tone-on-tone), block_print (printed motifs), embroidery, or metallic_border (zari or metallic trim).`,
     `craft_origin: a recognisable textile or craft such as khadi, ikat, chanderi, bandhani, kalamkari, denim, linen, or null.`,

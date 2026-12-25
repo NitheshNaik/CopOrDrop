@@ -34,7 +34,7 @@ export function styleTips(r: Ratios): StyleTip[] {
       tips.push({ topic: "neckline", text: "Your shoulder line reads wider than your hips. V-necks, open collars and band collars balance it; skip heavy shoulder detailing." });
       tips.push({ topic: "cut", text: "Straight or slightly wider trousers and pyjamas carry the line down; very skinny legs exaggerate the shoulder." });
     } else if (r.shoulderToHipRatio <= 0.95) {
-      tips.push({ topic: "neckline", text: "Your hips read wider than your shoulder line. Structure up top balances it: Nehru jackets, overshirts, crew and spread collars." });
+      tips.push({ topic: "neckline", text: "Your hips read wider than your shoulder line. Structure up top balances it: overshirts, light jackets, crew and spread collars." });
       tips.push({ topic: "cut", text: "Straight or gently tapered trousers sit cleanly; avoid very tight seats." });
     } else {
       tips.push({ topic: "neckline", text: "Your shoulders and hips are balanced, so most necklines work. Pick by occasion." });

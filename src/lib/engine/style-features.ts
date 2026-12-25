@@ -41,7 +41,7 @@ export type FeatureKey = (typeof FEATURES)[number]["key"];
 export const FEATURE_COUNT = FEATURES.length;
 
 const MAIN: ReadonlySet<Slot> = new Set(["top", "layer", "drape", "bottom"]);
-const INDIAN_CATS: ReadonlySet<Category> = new Set(["kurta", "ethnic_bottom", "dupatta", "nehru_jacket"]);
+const INDIAN_CATS: ReadonlySet<Category> = new Set(["kurta", "ethnic_bottom", "dupatta"]);
 const WESTERN_CATS: ReadonlySet<Category> = new Set(["shirt", "tshirt", "pants", "shorts", "outerwear"]);
 
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));

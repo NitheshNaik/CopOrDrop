@@ -50,6 +50,13 @@
       "when": 1798192067468,
       "tag": "0006_slice6_candidates_council",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1798197954916,
+      "tag": "0007_drop_nehru_jacket",
+      "breakpoints": true
     }
   ]
 }

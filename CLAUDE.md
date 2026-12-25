@@ -51,7 +51,7 @@ Build a **local-first, uncompromised personal digital wardrobe and styling syste
 ### C. Wardrobe & Indian + Western Styling Rules
 - **Supported categories:**
   - Western: `shirt`, `tshirt`, `pants`, `shorts`, `outerwear`, `shoes`, `socks`, `hat`, `accessory`.
-  - Indian / Fusion: `kurta`, `nehru_jacket`, `dupatta`, `ethnic_bottom` (`pyjama`, `palazzo`, `dhoti_tapered`).
+  - Indian / Fusion: `kurta` (`long_kurta`, `short_kurta`), `dupatta`, `ethnic_bottom` (`pyjama`, `palazzo`, `dhoti_tapered`). No Nehru jacket category (dropped by the owner; old data maps to `outerwear`).
   - Footwear tiers: `sneakers`, `loafers`, `formal_leather`, `sandals_juttis_kolhapuris`, `boots`.
 - **Visual weight & craft rules:** Tag `visual_weight` (`plain`, `subtle_weave`, `block_print`, `embroidery`, `metallic_border`) and `craft_origin` (cotton, linen, khadi, ikat, chanderi, etc.). Enforce a **max 1–2 focal/statement pieces** rule to prevent print/embroidery collisions.
 - **No Western-only slot forcing:** Never force `hat` or `socks` onto kurtas, sandals/juttis, or festive wear.
@@ -67,7 +67,7 @@ Build a **local-first, uncompromised personal digital wardrobe and styling syste
 
 ### E. Weather-Aware Scoring & Proof-of-Wear
 - Default to saved home coordinates/city in user profile; support optional one-click `navigator.geolocation`.
-- Score using `apparent_temperature` (feels-like), `humidity`, `precipitation_probability`, and `day_to_evening_delta` (suggest removable layers like overshirts/Nehru jackets when evenings cool).
+- Score using `apparent_temperature` (feels-like), `humidity`, `precipitation_probability`, and `day_to_evening_delta` (suggest removable layers like overshirts/light jackets when evenings cool).
 - Treat weather as a **soft score boost/penalty** by default, with an explicit **"Ignore weather (event/indoor AC)"** toggle.
 - **Proof-of-wear priority:** Surface real-world wear logs (`kept`, `swapped_top`, `changed_shoes`) and 30-day wear-test status for new purchases over purely simulated combinations.
 

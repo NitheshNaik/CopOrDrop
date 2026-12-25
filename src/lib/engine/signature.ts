@@ -141,7 +141,6 @@ const NOUNS: Partial<Record<Category, [string, boolean]>> = {
   shorts: ["shorts", true],
   outerwear: ["jacket or overshirt", false],
   kurta: ["kurta", false],
-  nehru_jacket: ["Nehru jacket", false],
   dupatta: ["dupatta", false],
   hat: ["cap or hat", false],
   socks: ["socks", true],

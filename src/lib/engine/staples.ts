@@ -52,7 +52,6 @@ const DEFS: Def[] = [
   { id: "black_oxfords", name: "Black leather oxfords", category: "shoes", subCategory: "formal_leather", hex: "#1c1c1e", occasions: ["work_smart", "wedding_evening"], fabric: null, price: [3000, 7000] },
   { id: "rubber_floaters", name: "Rubber floaters", category: "shoes", subCategory: "sandals_juttis_kolhapuris", craft: "rubber floater", hex: "#2a2a2c", occasions: ALL_DAY, fabric: null, price: [600, 1500] },
   // Layers and drape
-  { id: "navy_nehru_jacket", name: "Navy Nehru jacket", category: "nehru_jacket", hex: "#25304d", occasions: ["festive_day", "wedding_evening", "work_smart"], fabric: "cotton blend", price: [2000, 4500] },
   { id: "olive_overshirt", name: "Olive overshirt", category: "outerwear", hex: "#5d6340", occasions: ["casual_hangout", "daily_errand", "work_smart"], fabric: "cotton", weight: "mid", price: [1800, 3500] },
   { id: "rust_dupatta", name: "Plain rust stole / dupatta", category: "dupatta", hex: "#a5502c", occasions: ["festive_day", "wedding_evening"], fabric: "cotton silk", price: [600, 1500] },
 ];

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { WardrobeItem } from "@/lib/db/schema";
 import fixture from "./__fixtures__/export-v1.json";
-import { buildExport, exportFileSchema, planImport, toExportItem } from "./export";
+import { buildExport, exportFileSchema, planImport, toExportItem, upgradeLegacyCategory } from "./export";
 
 const file = exportFileSchema.parse(fixture);
 const [kurta, shoes] = file.items;
@@ -87,5 +87,27 @@ describe("planImport", () => {
     const plan = planImport(bad, new Set(), new Set());
     expect(plan.invalid.map((i) => i.index)).toEqual([0, 1]);
     expect(plan.toInsert).toEqual([]);
+  });
+});
+
+describe("older exports", () => {
+  it("turns a Nehru jacket into outerwear and clears an old free-text kurta type", () => {
+    expect(upgradeLegacyCategory("nehru_jacket", null)).toEqual({ category: "outerwear", subCategory: null });
+    expect(upgradeLegacyCategory("kurta", "angrakha")).toEqual({ category: "kurta", subCategory: null });
+    expect(upgradeLegacyCategory("kurta", "short_kurta")).toEqual({ category: "kurta", subCategory: "short_kurta" });
+    expect(upgradeLegacyCategory("shirt", "oxford")).toEqual({ category: "shirt", subCategory: "oxford" });
+  });
+
+  it("imports them instead of rejecting them", () => {
+    const old = {
+      ...file,
+      items: [{ ...kurta!, sub_category: "angrakha" }, { ...kurta!, id: "9f8e7d6c-5b4a-4321-8fed-cba987654321", image_sha256: "4".repeat(64), original_image_path: `originals/${"4".repeat(64)}.jpg`, category: "nehru_jacket", sub_category: null, garment_specs: { ...kurta!.garment_specs, measurements_cm: {} } }],
+    };
+    const plan = planImport(old, new Set(), new Set());
+    expect(plan.invalid).toEqual([]);
+    expect(plan.toInsert.map((i) => [i.category, i.sub_category])).toEqual([
+      ["kurta", null],
+      ["outerwear", null],
+    ]);
   });
 });

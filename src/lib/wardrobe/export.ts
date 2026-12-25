@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { WardrobeItem } from "@/lib/db/schema";
+import { SUB_CATEGORIES } from "./taxonomy";
 import { garmentSpecsSchema, itemFieldsSchema } from "./validation";
 
 export const EXPORT_FORMAT = "copordrop.wardrobe";
@@ -97,6 +98,17 @@ export interface ImportPlan {
 }
 
 /**
+ * Exports made before Nehru jacket was dropped and kurtas got a long/short list still import:
+ * a Nehru jacket becomes outerwear (the same layer slot, as migration 0007 does), and an old
+ * free-text kurta type is cleared so the owner can pick long or short.
+ */
+export function upgradeLegacyCategory(category: string, subCategory: string | null): { category: string; subCategory: string | null } {
+  if (category === "nehru_jacket") return { category: "outerwear", subCategory };
+  if (category === "kurta" && subCategory !== null && !SUB_CATEGORIES.kurta!.includes(subCategory)) return { category, subCategory: null };
+  return { category, subCategory };
+}
+
+/**
  * Decide what an import will do without touching the database.
  * Existing ids are never overwritten; photos already used by a live item are skipped.
  */
@@ -110,10 +122,11 @@ export function planImport(
   const seenIds = new Set(existingIds);
   file.items.forEach((item, index) => {
     // Re-validate the editable fields with the same rules as the UI.
+    const legacy = upgradeLegacyCategory(item.category, item.sub_category);
     const fields = itemFieldsSchema.safeParse({
       name: item.name,
-      category: item.category,
-      sub_category: item.sub_category,
+      category: legacy.category,
+      sub_category: legacy.subCategory,
       occasion_bands: item.occasion_bands,
       visual_weight: item.visual_weight,
       craft_origin: item.craft_origin,
@@ -139,7 +152,7 @@ export function planImport(
     }
     seenIds.add(item.id);
     seenShas.add(item.image_sha256);
-    plan.toInsert.push(item);
+    plan.toInsert.push({ ...item, category: legacy.category, sub_category: legacy.subCategory });
   });
   return plan;
 }
