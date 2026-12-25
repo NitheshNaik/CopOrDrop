@@ -13,6 +13,7 @@ import { mediaUrl } from "@/lib/media/url";
 import type { GenerateResult, OutfitView } from "@/lib/outfits/generate";
 import { cn } from "@/lib/utils";
 import { OCCASION_BANDS, OCCASION_LABELS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
+import { PageHeader } from "@/components/page-header";
 import { SLOT_LABELS, SLOTS, type Slot, type StyleWeightKey } from "@/lib/wear/vocab";
 import { DoorLogDialog } from "./door-log-dialog";
 import { GhostCard, OutfitBoard } from "./outfit-board";
@@ -143,55 +144,53 @@ export function OutfitStudio({
   return (
     <MotionConfig reducedMotion="user">
       <div className="grid gap-6">
-        <div className="grid gap-3 border-b border-border pb-5">
-          <fieldset>
-            <legend className="sr-only">Occasion</legend>
-            <div className="flex flex-wrap gap-3">
-              {OCCASION_BANDS.map((o) => (
-                <label
-                  key={o}
-                  className={cn(
-                    // Same press surface as the primary button: the chosen occasion is filled, the rest are outlined.
-                    "press inline-flex h-10 cursor-pointer items-center rounded-md border-2 border-foreground px-4 text-sm font-bold has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
-                    occasion === o ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
-                  )}
-                >
-                  <input
-                    type="radio"
-                    name="occasion"
-                    value={o}
-                    className="sr-only"
-                    checked={occasion === o}
-                    onChange={() => {
-                      setOccasion(o);
-                      void generate({ occasion: o });
-                    }}
-                  />
-                  {OCCASION_LABELS[o]}
-                </label>
-              ))}
-            </div>
-          </fieldset>
-          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
-            <WeatherBadge weather={result.weather} ignored={ignoreWeather} />
-            {result.weather.summary && (
-              <label className="flex cursor-pointer items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  name="ignore_weather"
-                  className="size-4 accent-foreground"
-                  checked={ignoreWeather}
-                  onChange={(e) => {
-                    setIgnoreWeather(e.target.checked);
-                    void generate({ ignore: e.target.checked });
-                  }}
-                />
-                Ignore weather (event / indoor AC)
-              </label>
-            )}
-          </div>
+        <PageHeader
+          title="Outfits"
+          actions={
+            <fieldset>
+              <legend className="sr-only">Occasion</legend>
+              <div className="flex flex-wrap gap-2">
+                {OCCASION_BANDS.map((o) => (
+                  <label
+                    key={o}
+                    className={cn(
+                      // Same press surface as the primary button: the chosen occasion is filled, the rest are outlined.
+                      "press inline-flex h-9 cursor-pointer items-center rounded-md border-2 border-foreground px-3 text-sm font-bold whitespace-nowrap has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring",
+                      occasion === o ? "bg-primary text-primary-foreground" : "bg-transparent text-foreground hover:bg-paper-2",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      name="occasion"
+                      value={o}
+                      className="sr-only"
+                      checked={occasion === o}
+                      onChange={() => {
+                        setOccasion(o);
+                        void generate({ occasion: o });
+                      }}
+                    />
+                    {OCCASION_LABELS[o]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+          }
+        />
+
+        {/* One row of context: today's weather with its on/off switch, and an optional reference. */}
+        <div className="flex min-h-14 flex-wrap items-center justify-between gap-x-6 gap-y-3 border-y border-border py-2.5 text-sm">
+          <WeatherBadge
+            weather={result.weather}
+            ignored={ignoreWeather}
+            disabled={busy}
+            onIgnoredChange={(ig) => {
+              setIgnoreWeather(ig);
+              void generate({ ignore: ig });
+            }}
+          />
           {result.inspirations.length > 0 && (
-            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+            <div className="flex items-center gap-3">
               <label htmlFor="inspired-by" className="text-muted-foreground">
                 Inspired by
               </label>
@@ -200,6 +199,7 @@ export function OutfitStudio({
                 name="inspired_by"
                 value={inspiredBy ?? ""}
                 disabled={busy}
+                title={inspiredBy ? "A gentle nudge: weather, fit and occasion still come first." : undefined}
                 onChange={(e) => {
                   const v = e.target.value || null;
                   setInspiredBy(v);
@@ -215,9 +215,6 @@ export function OutfitStudio({
                   </option>
                 ))}
               </select>
-              {inspiredBy && (
-                <span className="text-xs text-muted-foreground">A gentle nudge: weather, fit and occasion still come first.</span>
-              )}
             </div>
           )}
         </div>

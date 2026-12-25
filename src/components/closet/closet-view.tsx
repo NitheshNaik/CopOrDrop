@@ -9,7 +9,7 @@ import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
 import { cn } from "@/lib/utils";
 import { AddItemDialog } from "./add-item-dialog";
 import { ExportImportMenu } from "./export-import-menu";
-import { FilterChips, FilterToolbar, ResultCount, useClosetFilters } from "./filter-bar";
+import { ActiveFilters, KindChips, ResultCount, useClosetFilters } from "./filter-bar";
 import { ItemCard } from "./item-card";
 import { ItemInspector } from "./item-inspector";
 import { PageHeader } from "@/components/page-header";
@@ -98,7 +98,7 @@ export function ClosetView({
               <div className="flex flex-wrap items-center justify-end gap-2">
                 {totalCount > 0 && (
                   <>
-                    <FilterToolbar state={filterState} counts={kindCounts} />
+                    <KindChips state={filterState} counts={kindCounts} />
                     <AddItemDialog filters={filters} />
                   </>
                 )}
@@ -120,7 +120,7 @@ export function ClosetView({
             </div>
           ) : (
             <>
-              <FilterChips state={filterState} counts={kindCounts} />
+              <ActiveFilters state={filterState} />
               {items.length === 0 ? (
                 <p className="border-t border-border pt-8 text-muted-foreground">
                   Nothing matches these filters. Remove one or clear them all.
