@@ -1,0 +1,114 @@
+import { isNull } from "drizzle-orm";
+import { getDb } from "@/lib/db/client";
+import { styleWeights, wardrobeItems } from "@/lib/db/schema";
+import { buildProofIndex } from "@/lib/engine/proof-of-wear";
+import { solve, type Reason, type ScoredOutfit } from "@/lib/engine/solver";
+import { toEngineItem, type EngineItem } from "@/lib/engine/types";
+import { summarize, type WeatherSummary } from "@/lib/engine/weather";
+import { resolveWeights } from "@/lib/engine/weights";
+import { getProfile, toBodyMeasurements } from "@/lib/profile/store";
+import type { OccasionBand } from "@/lib/wardrobe/taxonomy";
+import { homeWeather } from "@/lib/weather/store";
+import type { WeatherReading } from "@/lib/weather/types";
+import { loggedWears } from "@/lib/wear/store";
+import type { Slot, StyleWeightKey } from "@/lib/wear/vocab";
+
+export interface PieceView {
+  id: string;
+  name: string;
+  category: EngineItem["category"];
+  subCategory: string | null;
+  imagePath: string | null;
+  trial: boolean;
+}
+
+export interface OutfitView {
+  key: string;
+  score: number;
+  pieces: Partial<Record<Slot, PieceView>>;
+  breakdown: Record<StyleWeightKey, number | null>;
+  reasons: Reason[];
+  flags: string[];
+  untried: boolean;
+  stretch: boolean;
+}
+
+export interface WeatherView {
+  status: WeatherReading["status"];
+  fetchedAt: string | null;
+  locationLabel: string | null;
+  summary: WeatherSummary | null;
+}
+
+export interface GenerateResult {
+  outfits: OutfitView[];
+  missingSlots: Slot[];
+  candidates: Partial<Record<Slot, PieceView[]>>;
+  weather: WeatherView;
+  hasProfile: boolean;
+  logCount: number;
+  itemCount: number;
+}
+
+export interface GenerateRequest {
+  occasion: OccasionBand;
+  ignoreWeather: boolean;
+  locks?: Partial<Record<Slot, string | null>>;
+}
+
+const piece = (i: EngineItem): PieceView => ({
+  id: i.id,
+  name: i.name,
+  category: i.category,
+  subCategory: i.subCategory,
+  imagePath: i.imagePath,
+  trial: i.wearTestStatus === "trial_30d",
+});
+
+function view(o: ScoredOutfit, stretch: boolean): OutfitView {
+  const pieces: Partial<Record<Slot, PieceView>> = {};
+  for (const [slot, item] of Object.entries(o.pieces) as [Slot, EngineItem][]) pieces[slot] = piece(item);
+  return { key: o.key, score: o.score, pieces, breakdown: o.breakdown, reasons: o.reasons, flags: o.flags, untried: o.untried, stretch };
+}
+
+export async function generateOutfits(req: GenerateRequest, now = new Date()): Promise<GenerateResult> {
+  const db = getDb();
+  const [rows, profile, weightRows, logs] = await Promise.all([
+    db.select().from(wardrobeItems).where(isNull(wardrobeItems.deletedAt)),
+    getProfile(),
+    db.select({ key: styleWeights.key, value: styleWeights.value }).from(styleWeights),
+    loggedWears(),
+  ]);
+  const reading = await homeWeather(profile, now);
+  const summary = reading.snapshot ? summarize(reading.snapshot) : null;
+  const items = rows.map(toEngineItem);
+  const body = toBodyMeasurements(profile);
+
+  const result = solve({
+    items,
+    occasion: req.occasion,
+    weather: summary,
+    ignoreWeather: req.ignoreWeather,
+    body,
+    proof: buildProofIndex(logs),
+    weights: resolveWeights(weightRows),
+    locks: req.locks,
+    now,
+  });
+
+  const byId = new Map(items.map((i) => [i.id, i]));
+  const candidates: Partial<Record<Slot, PieceView[]>> = {};
+  for (const [slot, ids] of Object.entries(result.candidates) as [Slot, string[]][]) {
+    candidates[slot] = ids.map((id) => piece(byId.get(id)!));
+  }
+
+  return {
+    outfits: [...result.outfits.map((o) => view(o, false)), ...(result.stretch ? [view(result.stretch, true)] : [])],
+    missingSlots: result.missingSlots,
+    candidates,
+    weather: { status: reading.status, fetchedAt: reading.fetchedAt, locationLabel: reading.locationLabel, summary },
+    hasProfile: body !== null,
+    logCount: logs.length,
+    itemCount: items.length,
+  };
+}

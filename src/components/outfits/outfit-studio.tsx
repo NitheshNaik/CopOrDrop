@@ -1,0 +1,312 @@
+"use client";
+
+import { RefreshCw, Shuffle } from "lucide-react";
+import { MotionConfig } from "motion/react";
+import Image from "next/image";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState, useTransition } from "react";
+import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { slotBlockedReason } from "@/lib/engine/slots";
+import { mediaUrl } from "@/lib/media/url";
+import type { GenerateResult, OutfitView } from "@/lib/outfits/generate";
+import { cn } from "@/lib/utils";
+import { OCCASION_BANDS, OCCASION_LABELS, type OccasionBand } from "@/lib/wardrobe/taxonomy";
+import { SLOT_LABELS, SLOTS, type Slot, type StyleWeightKey } from "@/lib/wear/vocab";
+import { DoorLogDialog } from "./door-log-dialog";
+import { OutfitBoard } from "./outfit-board";
+import { WeatherBadge } from "./weather-badge";
+import { ToneIcon, WhyDrawer } from "./why-drawer";
+
+const OPTIONAL: Slot[] = ["layer", "drape", "socks", "hat"];
+const BREAKDOWN: { key: StyleWeightKey; label: string }[] = [
+  { key: "proof", label: "Wear history" },
+  { key: "color", label: "Colour" },
+  { key: "weather", label: "Weather" },
+  { key: "fit", label: "Fit" },
+  { key: "freshness", label: "Rotation" },
+];
+
+type Locks = Partial<Record<Slot, string | null>>;
+
+export function OutfitStudio({
+  initial,
+  initialOccasion,
+  initialIgnore,
+}: {
+  initial: GenerateResult;
+  initialOccasion: OccasionBand;
+  initialIgnore: boolean;
+}) {
+  const router = useRouter();
+  const [, startTransition] = useTransition();
+  const [occasion, setOccasion] = useState(initialOccasion);
+  const [ignoreWeather, setIgnoreWeather] = useState(initialIgnore);
+  const [locks, setLocks] = useState<Locks>({});
+  const [result, setResult] = useState(initial);
+  const [active, setActive] = useState(0);
+  const [current, setCurrent] = useState<OutfitView | null>(initial.outfits[0] ?? null);
+  const [busy, setBusy] = useState(false);
+
+  async function request(body: { occasion: OccasionBand; ignore_weather: boolean; locks: Locks }): Promise<GenerateResult | null> {
+    setBusy(true);
+    try {
+      const res = await fetch("/api/outfits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      if (!res.ok) {
+        toast.error("Couldn’t build outfits. Try again.");
+        return null;
+      }
+      return (await res.json()) as GenerateResult;
+    } catch {
+      toast.error("Lost contact with the app server.");
+      return null;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function generate(next: { occasion?: OccasionBand; ignore?: boolean; locks?: Locks } = {}) {
+    const o = next.occasion ?? occasion;
+    const ig = next.ignore ?? ignoreWeather;
+    const lk = next.locks ?? locks;
+    const params = new URLSearchParams({ occasion: o, ...(ig ? { indoor: "1" } : {}) });
+    window.history.replaceState(null, "", `/outfits?${params}`);
+    const r = await request({ occasion: o, ignore_weather: ig, locks: lk });
+    if (!r) return;
+    setResult(r);
+    setActive(0);
+    setCurrent(r.outfits[0] ?? null);
+  }
+
+  /** Score exactly this combination (after a swap, add or remove) without reshuffling the rest. */
+  async function rescore(pieces: Partial<Record<Slot, string | null>>) {
+    const full: Locks = Object.fromEntries(SLOTS.map((s) => [s, pieces[s] ?? null]));
+    const r = await request({ occasion, ignore_weather: ignoreWeather, locks: full });
+    if (r?.outfits[0]) setCurrent(r.outfits[0]);
+  }
+
+  const currentIds = (): Partial<Record<Slot, string | null>> =>
+    Object.fromEntries(SLOTS.map((s) => [s, current?.pieces[s]?.id ?? null]));
+
+  const actions = {
+    onSwap(slot: Slot, dir: 1 | -1) {
+      const list = result.candidates[slot] ?? [];
+      if (!list.length || !current) return;
+      const idx = list.findIndex((p) => p.id === current.pieces[slot]?.id);
+      const next = list[(idx + dir + list.length) % list.length]!;
+      if (locks[slot] !== undefined) setLocks((l) => ({ ...l, [slot]: next.id }));
+      void rescore({ ...currentIds(), [slot]: next.id });
+    },
+    onToggleLock(slot: Slot) {
+      const id = current?.pieces[slot]?.id;
+      if (!id) return;
+      setLocks(({ [slot]: was, ...rest }) => (was === id ? rest : { ...rest, [slot]: id }));
+    },
+    onRemove(slot: Slot) {
+      setLocks((l) => ({ ...l, [slot]: null }));
+      void rescore({ ...currentIds(), [slot]: null });
+    },
+    onAdd(slot: Slot) {
+      const first = result.candidates[slot]?.[0];
+      if (!first) return;
+      setLocks((l) => {
+        const copy = { ...l };
+        delete copy[slot];
+        return copy;
+      });
+      void rescore({ ...currentIds(), [slot]: first.id });
+    },
+  };
+
+  const addable = current
+    ? OPTIONAL.filter(
+        (s) =>
+          !current.pieces[s] &&
+          (result.candidates[s]?.length ?? 0) > 0 &&
+          !slotBlockedReason(s, {
+            topCategory: current.pieces.top?.category ?? null,
+            shoeSubCategory: current.pieces.shoes?.subCategory ?? null,
+            occasion,
+          }),
+      )
+    : [];
+
+  const lockedCount = Object.keys(locks).length;
+
+  return (
+    <MotionConfig reducedMotion="user">
+      <div className="grid gap-6">
+        <div className="grid gap-3 border-b border-border pb-5">
+          <fieldset>
+            <legend className="sr-only">Occasion</legend>
+            <div className="flex flex-wrap gap-2">
+              {OCCASION_BANDS.map((o) => (
+                <label
+                  key={o}
+                  className={cn(
+                    "cursor-pointer rounded-full border px-3.5 py-1.5 text-sm transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring",
+                    occasion === o ? "border-foreground bg-foreground text-background" : "border-border hover:border-foreground/40",
+                  )}
+                >
+                  <input
+                    type="radio"
+                    name="occasion"
+                    value={o}
+                    className="sr-only"
+                    checked={occasion === o}
+                    onChange={() => {
+                      setOccasion(o);
+                      void generate({ occasion: o });
+                    }}
+                  />
+                  {OCCASION_LABELS[o]}
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
+            <WeatherBadge weather={result.weather} ignored={ignoreWeather} />
+            {result.weather.summary && (
+              <label className="flex cursor-pointer items-center gap-2 text-sm">
+                <input
+                  type="checkbox"
+                  name="ignore_weather"
+                  className="size-4 accent-foreground"
+                  checked={ignoreWeather}
+                  onChange={(e) => {
+                    setIgnoreWeather(e.target.checked);
+                    void generate({ ignore: e.target.checked });
+                  }}
+                />
+                Ignore weather (event / indoor AC)
+              </label>
+            )}
+          </div>
+        </div>
+
+        {result.itemCount === 0 ? (
+          <Empty>
+            Your closet is empty. <Link href="/closet" className="underline underline-offset-4">Add garments</Link> to get outfits.
+          </Empty>
+        ) : !current ? (
+          <Empty>
+            Nothing in the closet is tagged for {OCCASION_LABELS[occasion].toLowerCase()} yet. Set occasions on your garments in the{" "}
+            <Link href="/closet" className="underline underline-offset-4">closet</Link>.
+          </Empty>
+        ) : (
+          <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-14">
+            <section aria-label="Current outfit" className="grid content-start gap-4">
+              {result.missingSlots.length > 0 && (
+                <p className="text-sm text-oxblood">
+                  No {result.missingSlots.map((s) => SLOT_LABELS[s].toLowerCase()).join(" or ")} tagged for this occasion yet, so these
+                  looks are incomplete.
+                </p>
+              )}
+              <OutfitBoard outfit={current} locks={locks} candidates={result.candidates} addable={addable} busy={busy} actions={actions} />
+              <p className="text-xs text-muted-foreground">
+                Hover a piece to swap it, lock it or take it off. Locked pieces stay put when you shuffle.
+              </p>
+            </section>
+
+            <aside className="grid content-start gap-6">
+              <div className="grid gap-1">
+                <p className="text-xs text-muted-foreground">
+                  {current.stretch ? "Stretch pick: a combination you haven’t tried" : `Look ${active + 1} of ${result.outfits.filter((o) => !o.stretch).length}`}
+                </p>
+                <p className="flex items-baseline gap-2">
+                  <span className="font-serif text-6xl tabular-nums">{Math.round(current.score)}</span>
+                  <span className="text-sm text-muted-foreground">/ 100 match</span>
+                </p>
+              </div>
+
+              <dl className="grid gap-2">
+                {BREAKDOWN.map(({ key, label }) => {
+                  const v = current.breakdown[key];
+                  return (
+                    <div key={key} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 text-sm">
+                      <dt className="text-muted-foreground">{label}</dt>
+                      <dd className="h-1.5 overflow-hidden rounded-full bg-secondary" aria-hidden>
+                        {v !== null && <span className="block h-full rounded-full bg-foreground" style={{ width: `${Math.round(v * 100)}%` }} />}
+                      </dd>
+                      <dd className="text-right tabular-nums">{v === null ? <span className="text-muted-foreground">–</span> : Math.round(v * 100)}</dd>
+                    </div>
+                  );
+                })}
+              </dl>
+
+              <ul className="grid gap-1.5">
+                {current.reasons.filter((r) => r.tone === "plus").slice(0, 3).map((r) => (
+                  <li key={r.text} className="flex gap-2 text-sm text-pretty">
+                    <ToneIcon tone={r.tone} />
+                    <span>{r.text}</span>
+                  </li>
+                ))}
+              </ul>
+
+              <div className="flex flex-wrap gap-2">
+                <DoorLogDialog
+                  outfit={current}
+                  occasion={occasion}
+                  weatherIgnored={ignoreWeather}
+                  alternatives={result.candidates}
+                  onLogged={() => startTransition(() => router.refresh())}
+                />
+                <WhyDrawer outfit={current} />
+                <Button variant="ghost" size="sm" onClick={() => void generate()} disabled={busy}>
+                  {busy ? <RefreshCw aria-hidden className="animate-spin" /> : <Shuffle aria-hidden />}
+                  {lockedCount ? `Shuffle around ${lockedCount} locked` : "Shuffle"}
+                </Button>
+              </div>
+            </aside>
+          </div>
+        )}
+
+        {result.outfits.length > 1 && (
+          <section aria-labelledby="alt-heading" className="grid gap-3 border-t border-border pt-6">
+            <h2 id="alt-heading" className="text-sm font-semibold">
+              Other looks
+            </h2>
+            <ul className="flex gap-3 overflow-x-auto pb-2">
+              {result.outfits.map((o, i) => (
+                <li key={o.key} className="shrink-0">
+                  <button
+                    type="button"
+                    aria-pressed={i === active}
+                    onClick={() => {
+                      setActive(i);
+                      setCurrent(o);
+                    }}
+                    className={cn(
+                      "grid w-44 gap-1.5 rounded-sm border p-2 text-left transition-colors focus-visible:outline-2 focus-visible:outline-ring",
+                      i === active ? "border-foreground" : "border-border hover:border-foreground/40",
+                    )}
+                  >
+                    <span className="grid grid-cols-3 gap-1">
+                      {(["top", "bottom", "shoes"] as Slot[]).map((s) => {
+                        const p = o.pieces[s];
+                        return (
+                          <span key={s} className="relative aspect-square overflow-hidden rounded-sm bg-secondary">
+                            {p?.imagePath && <Image src={mediaUrl(p.imagePath)} alt="" fill sizes="56px" className="object-contain p-0.5" />}
+                          </span>
+                        );
+                      })}
+                    </span>
+                    <span className="flex items-baseline justify-between gap-2 text-xs">
+                      <span className="truncate">{o.stretch ? "Stretch: untried" : (o.pieces.top?.name ?? "Look")}</span>
+                      <span className="tabular-nums text-muted-foreground">{Math.round(o.score)}</span>
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+      </div>
+    </MotionConfig>
+  );
+}
+
+function Empty({ children }: { children: React.ReactNode }) {
+  return <p className="max-w-prose py-16 text-lg text-pretty text-muted-foreground">{children}</p>;
+}

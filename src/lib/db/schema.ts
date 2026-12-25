@@ -1,11 +1,15 @@
 import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
+  doublePrecision,
   index,
   integer,
   jsonb,
   pgEnum,
   pgTable,
+  primaryKey,
+  real,
   text,
   timestamp,
   uniqueIndex,
@@ -20,6 +24,9 @@ import {
 import type { GarmentSpecs } from "../wardrobe/validation";
 import type { AiSuggestions } from "../ai/suggestions";
 import type { PaletteColor } from "../ai/colors";
+import { CONTRAST_LEVELS, FACIAL_HAIR, FIT_PREFERENCES, UNDERTONES } from "../profile/vocab";
+import { FIT_FEEDBACK, SLOTS, STYLE_WEIGHT_SOURCES, WEAR_OUTCOMES } from "../wear/vocab";
+import type { ForecastSnapshot } from "../weather/types";
 
 export const categoryEnum = pgEnum("garment_category", CATEGORIES);
 export const occasionBandEnum = pgEnum("occasion_band", OCCASION_BANDS);
@@ -104,3 +111,93 @@ export const aiJobs = pgTable(
 );
 
 export type AiJob = typeof aiJobs.$inferSelect;
+
+// ── Slice 3: body profile, door logs, scoring weights, weather cache ─────────
+
+export const fitPreferenceEnum = pgEnum("fit_preference", FIT_PREFERENCES);
+export const undertoneEnum = pgEnum("skin_undertone", UNDERTONES);
+export const contrastLevelEnum = pgEnum("contrast_level", CONTRAST_LEVELS);
+export const facialHairEnum = pgEnum("facial_hair", FACIAL_HAIR);
+export const wearOutcomeEnum = pgEnum("wear_outcome", WEAR_OUTCOMES);
+export const fitFeedbackEnum = pgEnum("fit_feedback", FIT_FEEDBACK);
+export const outfitSlotEnum = pgEnum("outfit_slot", SLOTS);
+export const styleWeightSourceEnum = pgEnum("style_weight_source", STYLE_WEIGHT_SOURCES);
+
+/** Single-user app: exactly one row, id = 1. All lengths in cm. */
+export const bodyProfiles = pgTable("body_profiles", {
+  id: integer("id").primaryKey().default(1),
+  heightCm: real("height_cm"),
+  chestCm: real("chest_cm"),
+  waistCm: real("waist_cm"),
+  hipSeatCm: real("hip_seat_cm"),
+  shoulderWidthCm: real("shoulder_width_cm"),
+  inseamCm: real("inseam_cm"),
+  neckCm: real("neck_cm"),
+  armLengthCm: real("arm_length_cm"),
+  hairstyle: text("hairstyle"),
+  facialHair: facialHairEnum("facial_hair"),
+  skinUndertone: undertoneEnum("skin_undertone").notNull().default("not_sure"),
+  contrastLevel: contrastLevelEnum("contrast_level"),
+  fitPreference: fitPreferenceEnum("fit_preference").notNull().default("relaxed"),
+  homeCity: text("home_city"),
+  /** Rounded to 2 decimals (~1 km) before storing or sending anywhere. */
+  homeLat: doublePrecision("home_lat"),
+  homeLon: doublePrecision("home_lon"),
+  measuredAt: timestamp("measured_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+}, (t) => [check("body_profiles_single_row", sql`${t.id} = 1`)]);
+
+export type BodyProfile = typeof bodyProfiles.$inferSelect;
+
+/** One door check: what was actually worn and how it went. */
+export const wearLogs = pgTable(
+  "wear_logs",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    wornOn: timestamp("worn_on", { withTimezone: true }).notNull().defaultNow(),
+    occasion: occasionBandEnum("occasion"),
+    outcome: wearOutcomeEnum("outcome").notNull(),
+    weatherIgnored: boolean("weather_ignored").notNull().default(false),
+    /** Relative to the media root, e.g. "wear/<sha256>.jpg"; EXIF stripped. */
+    mirrorPhotoPath: text("mirror_photo_path"),
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("wear_logs_worn_on_idx").on(t.wornOn)],
+);
+
+export const wearLogItems = pgTable(
+  "wear_log_items",
+  {
+    wearLogId: uuid("wear_log_id")
+      .notNull()
+      .references(() => wearLogs.id, { onDelete: "cascade" }),
+    itemId: uuid("item_id")
+      .notNull()
+      .references(() => wardrobeItems.id, { onDelete: "cascade" }),
+    slot: outfitSlotEnum("slot").notNull(),
+    /** The suggested piece that was swapped out at the door (not worn). */
+    rejected: boolean("rejected").notNull().default(false),
+    fitFeedback: fitFeedbackEnum("fit_feedback"),
+  },
+  (t) => [primaryKey({ columns: [t.wearLogId, t.itemId] }), index("wear_log_items_item_idx").on(t.itemId)],
+);
+
+export type WearLog = typeof wearLogs.$inferSelect;
+export type WearLogItem = typeof wearLogItems.$inferSelect;
+
+/** Scoring weights. Rows exist only for overrides; code holds the defaults. */
+export const styleWeights = pgTable("style_weights", {
+  key: text("key").primaryKey(),
+  value: real("value").notNull(),
+  source: styleWeightSourceEnum("source").notNull().default("user"),
+  note: text("note"),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Last good forecast per rounded location: 30-minute cache and offline fallback. */
+export const weatherSnapshots = pgTable("weather_snapshots", {
+  locationKey: text("location_key").primaryKey(),
+  fetchedAt: timestamp("fetched_at", { withTimezone: true }).notNull(),
+  forecast: jsonb("forecast").$type<ForecastSnapshot>().notNull(),
+});

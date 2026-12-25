@@ -1,6 +1,6 @@
 import path from "node:path";
 
-export const MEDIA_FOLDERS = ["originals", "cutouts", "references", "candidates"] as const;
+export const MEDIA_FOLDERS = ["originals", "cutouts", "references", "candidates", "wear"] as const;
 
 const SEGMENT = /^[A-Za-z0-9][A-Za-z0-9._-]*$/;
 

@@ -1,0 +1,1211 @@
+{
+  "body": {
+    "heightCm": 175,
+    "chestCm": 98,
+    "waistCm": 84,
+    "hipSeatCm": 98,
+    "shoulderWidthCm": 45,
+    "inseamCm": 79,
+    "neckCm": 39,
+    "armLengthCm": 62,
+    "fitPreference": "relaxed",
+    "undertone": "warm",
+    "contrastLevel": "medium"
+  },
+  "items": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "White oxford shirt",
+      "category": "shirt",
+      "subCategory": "oxford",
+      "occasionBands": [
+        "work_smart",
+        "casual_hangout",
+        "daily_errand"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f4f4f0",
+          "lab": {
+            "l": 96.1,
+            "a": -0.7,
+            "b": 1.9
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 56,
+          "shoulder": 46,
+          "length": 76,
+          "sleeve": 64
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": "structured",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-1.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Sky linen shirt",
+      "category": "shirt",
+      "subCategory": null,
+      "occasionBands": [
+        "work_smart",
+        "casual_hangout"
+      ],
+      "visualWeight": "subtle_weave",
+      "craftOrigin": "linen",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#a9c6e0",
+          "lab": {
+            "l": 78.6,
+            "a": -4,
+            "b": -16.1
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 58,
+          "shoulder": 47,
+          "length": 75,
+          "sleeve": 63
+        },
+        "size": null,
+        "fabric": {
+          "primary": "linen",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "none",
+          "drape": "medium",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-2.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Navy tee",
+      "category": "tshirt",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#1f2a44",
+          "lab": {
+            "l": 17.3,
+            "a": 3.9,
+            "b": -17.8
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 53,
+          "shoulder": 45,
+          "length": 71
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "moderate",
+          "drape": "fluid",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-3.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "White chikankari kurta",
+      "category": "kurta",
+      "subCategory": null,
+      "occasionBands": [
+        "festive_day",
+        "casual_hangout"
+      ],
+      "visualWeight": "embroidery",
+      "craftOrigin": "chikankari",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f6f3ea",
+          "lab": {
+            "l": 95.8,
+            "a": -0.5,
+            "b": 4.7
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 57,
+          "shoulder": 46,
+          "length": 102,
+          "sleeve": 62
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "none",
+          "drape": "fluid",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-4.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "name": "Indigo block-print kurta",
+      "category": "kurta",
+      "subCategory": null,
+      "occasionBands": [
+        "casual_hangout",
+        "festive_day"
+      ],
+      "visualWeight": "block_print",
+      "craftOrigin": "dabu",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#2b3a67",
+          "lab": {
+            "l": 25.3,
+            "a": 8.7,
+            "b": -28.3
+          },
+          "share": 0.8
+        },
+        {
+          "role": "accent",
+          "hex": "#e8e2d0",
+          "lab": {
+            "l": 89.9,
+            "a": -1,
+            "b": 9.5
+          },
+          "share": 0.2
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 57,
+          "shoulder": 46,
+          "length": 98,
+          "sleeve": 62
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "none",
+          "drape": "medium",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-5.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000006",
+      "name": "Maroon silk kurta",
+      "category": "kurta",
+      "subCategory": null,
+      "occasionBands": [
+        "festive_day",
+        "wedding_evening"
+      ],
+      "visualWeight": "metallic_border",
+      "craftOrigin": "banarasi",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#6b1e2a",
+          "lab": {
+            "l": 24.4,
+            "a": 34.9,
+            "b": 11.8
+          },
+          "share": 0.8
+        },
+        {
+          "role": "accent",
+          "hex": "#c9a24a",
+          "lab": {
+            "l": 68.6,
+            "a": 4.6,
+            "b": 50.1
+          },
+          "share": 0.2
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 56,
+          "shoulder": 46,
+          "length": 104,
+          "sleeve": 63
+        },
+        "size": null,
+        "fabric": {
+          "primary": "silk",
+          "blend_notes": null,
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": "fluid",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-6.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "name": "Beige khadi kurta",
+      "category": "kurta",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout",
+        "work_smart"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": "khadi",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#d8c8a8",
+          "lab": {
+            "l": 81.1,
+            "a": 0.5,
+            "b": 18.1
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 52,
+          "shoulder": 45,
+          "length": 92,
+          "sleeve": 61
+        },
+        "size": null,
+        "fabric": {
+          "primary": "khadi",
+          "blend_notes": null,
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": "structured",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-7.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "name": "Indigo jeans",
+      "category": "pants",
+      "subCategory": "straight",
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": "denim",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#2e3f66",
+          "lab": {
+            "l": 27,
+            "a": 5.7,
+            "b": -25
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "waist_flat": 43,
+          "seat_flat": 52,
+          "inseam": 79,
+          "rise": 27
+        },
+        "size": null,
+        "fabric": {
+          "primary": "denim",
+          "blend_notes": null,
+          "weight_tier": "heavy",
+          "stretch": "slight",
+          "drape": "structured",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-8.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "name": "Khaki chinos",
+      "category": "pants",
+      "subCategory": null,
+      "occasionBands": [
+        "work_smart",
+        "casual_hangout",
+        "daily_errand"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#b9a37a",
+          "lab": {
+            "l": 68,
+            "a": 1.9,
+            "b": 24.3
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "waist_flat": 43.5,
+          "seat_flat": 53,
+          "inseam": 78
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "mid",
+          "stretch": "slight",
+          "drape": "medium",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-9.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Charcoal trousers",
+      "category": "pants",
+      "subCategory": null,
+      "occasionBands": [
+        "work_smart",
+        "wedding_evening"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#3a3b3e",
+          "lab": {
+            "l": 24.9,
+            "a": 0.3,
+            "b": -2
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "waist_flat": 44,
+          "seat_flat": 54,
+          "inseam": 80
+        },
+        "size": null,
+        "fabric": {
+          "primary": "wool blend",
+          "blend_notes": null,
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": "structured",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-10.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "White cotton pyjama",
+      "category": "ethnic_bottom",
+      "subCategory": "pyjama",
+      "occasionBands": [
+        "festive_day",
+        "casual_hangout",
+        "wedding_evening"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f5f3ee",
+          "lab": {
+            "l": 95.9,
+            "a": -0.2,
+            "b": 2.6
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "waist_flat": 40,
+          "seat_flat": 60,
+          "length": 102
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "none",
+          "drape": "fluid",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-11.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Cream tapered dhoti",
+      "category": "ethnic_bottom",
+      "subCategory": "dhoti_tapered",
+      "occasionBands": [
+        "festive_day",
+        "wedding_evening"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#efe6cf",
+          "lab": {
+            "l": 91.4,
+            "a": -0.7,
+            "b": 12.3
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "seat_flat": 70,
+          "length": 98
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "none",
+          "drape": "fluid",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-12.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Navy shorts",
+      "category": "shorts",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#27324f",
+          "lab": {
+            "l": 21.1,
+            "a": 4.6,
+            "b": -19.2
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "waist_flat": 42.5,
+          "seat_flat": 53
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "slight",
+          "drape": "medium",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-13.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Mustard Nehru jacket",
+      "category": "nehru_jacket",
+      "subCategory": null,
+      "occasionBands": [
+        "festive_day",
+        "wedding_evening",
+        "work_smart"
+      ],
+      "visualWeight": "subtle_weave",
+      "craftOrigin": "silk",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#c8962e",
+          "lab": {
+            "l": 65.2,
+            "a": 9.2,
+            "b": 58.6
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 58,
+          "shoulder": 46,
+          "length": 70
+        },
+        "size": null,
+        "fabric": {
+          "primary": "silk",
+          "blend_notes": null,
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": "structured",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-14.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "Black brocade Nehru jacket",
+      "category": "nehru_jacket",
+      "subCategory": null,
+      "occasionBands": [
+        "wedding_evening"
+      ],
+      "visualWeight": "metallic_border",
+      "craftOrigin": "brocade",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#16161a",
+          "lab": {
+            "l": 7.4,
+            "a": 1.1,
+            "b": -2.8
+          },
+          "share": 0.8
+        },
+        {
+          "role": "accent",
+          "hex": "#b8963c",
+          "lab": {
+            "l": 63.6,
+            "a": 2.8,
+            "b": 50.6
+          },
+          "share": 0.2
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 57,
+          "shoulder": 46,
+          "length": 71
+        },
+        "size": null,
+        "fabric": {
+          "primary": "silk",
+          "blend_notes": null,
+          "weight_tier": "heavy",
+          "stretch": "none",
+          "drape": "structured",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-15.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000016",
+      "name": "Olive overshirt",
+      "category": "outerwear",
+      "subCategory": null,
+      "occasionBands": [
+        "casual_hangout",
+        "daily_errand"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#5d6440",
+          "lab": {
+            "l": 40.9,
+            "a": -9.3,
+            "b": 19.6
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "chest_flat": 62,
+          "shoulder": 48,
+          "length": 76,
+          "sleeve": 64
+        },
+        "size": null,
+        "fabric": {
+          "primary": "cotton",
+          "blend_notes": null,
+          "weight_tier": "mid",
+          "stretch": "none",
+          "drape": "structured",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-16.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000017",
+      "name": "Pink bandhani dupatta",
+      "category": "dupatta",
+      "subCategory": null,
+      "occasionBands": [
+        "festive_day",
+        "wedding_evening"
+      ],
+      "visualWeight": "block_print",
+      "craftOrigin": "bandhani",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#d9507a",
+          "lab": {
+            "l": 53.9,
+            "a": 57,
+            "b": 5.4
+          },
+          "share": 0.8
+        },
+        {
+          "role": "accent",
+          "hex": "#f2d6a0",
+          "lab": {
+            "l": 86.8,
+            "a": 2.1,
+            "b": 30.3
+          },
+          "share": 0.2
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {
+          "length": 230,
+          "width": 90
+        },
+        "size": null,
+        "fabric": {
+          "primary": "silk",
+          "blend_notes": null,
+          "weight_tier": "light",
+          "stretch": "none",
+          "drape": "fluid",
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-17.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000018",
+      "name": "White canvas sneakers",
+      "category": "shoes",
+      "subCategory": "sneakers",
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": "canvas",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f2f2ef",
+          "lab": {
+            "l": 95.4,
+            "a": -0.5,
+            "b": 1.4
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-18.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000019",
+      "name": "Tan suede loafers",
+      "category": "shoes",
+      "subCategory": "loafers",
+      "occasionBands": [
+        "work_smart",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": "suede",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#a8743f",
+          "lab": {
+            "l": 53.1,
+            "a": 14.9,
+            "b": 37
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-19.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "name": "Black oxfords",
+      "category": "shoes",
+      "subCategory": "formal_leather",
+      "occasionBands": [
+        "work_smart",
+        "wedding_evening"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": "leather",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#1a1a1a",
+          "lab": {
+            "l": 9.3,
+            "a": 0,
+            "b": 0
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-20.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "name": "Tan kolhapuris",
+      "category": "shoes",
+      "subCategory": "sandals_juttis_kolhapuris",
+      "occasionBands": [
+        "casual_hangout",
+        "festive_day",
+        "daily_errand"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": "kolhapuri",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#a0673a",
+          "lab": {
+            "l": 48.9,
+            "a": 18.4,
+            "b": 34.4
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-21.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "name": "Gold embroidered juttis",
+      "category": "shoes",
+      "subCategory": "sandals_juttis_kolhapuris",
+      "occasionBands": [
+        "festive_day",
+        "wedding_evening"
+      ],
+      "visualWeight": "embroidery",
+      "craftOrigin": "jutti",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#c9a24a",
+          "lab": {
+            "l": 68.6,
+            "a": 4.6,
+            "b": 50.1
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-22.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000023",
+      "name": "Rubber floaters",
+      "category": "shoes",
+      "subCategory": "sandals_juttis_kolhapuris",
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": "rubber",
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#2a2a2a",
+          "lab": {
+            "l": 17.1,
+            "a": 0,
+            "b": 0
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-23.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000024",
+      "name": "Navy cap",
+      "category": "hat",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#1f2a44",
+          "lab": {
+            "l": 17.3,
+            "a": 3.9,
+            "b": -17.8
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-24.jpg"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000025",
+      "name": "White crew socks",
+      "category": "socks",
+      "subCategory": null,
+      "occasionBands": [
+        "daily_errand",
+        "casual_hangout",
+        "work_smart"
+      ],
+      "visualWeight": "plain",
+      "craftOrigin": null,
+      "colorsLab": [
+        {
+          "role": "dominant",
+          "hex": "#f4f4f2",
+          "lab": {
+            "l": 96.1,
+            "a": -0.4,
+            "b": 1
+          },
+          "share": 1
+        }
+      ],
+      "garmentSpecs": {
+        "measurements_cm": {},
+        "size": null,
+        "fabric": {
+          "primary": null,
+          "blend_notes": null,
+          "weight_tier": null,
+          "stretch": null,
+          "drape": null,
+          "shrinkage_risk": null
+        },
+        "fit_confidence": null
+      },
+      "wearCount": 0,
+      "lastWornAt": null,
+      "wearTestStatus": "core_staple",
+      "tailoringNote": null,
+      "cutoutImagePath": null,
+      "originalImagePath": "originals/fixture-25.jpg"
+    }
+  ]
+}

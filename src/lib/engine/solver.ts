@@ -1,0 +1,405 @@
+// Slot-based outfit generator. Hard rules reject; everything else is a weighted soft score.
+// Deterministic: same inputs → same ranked outfits (ties broken by item id).
+import type { OccasionBand } from "@/lib/wardrobe/taxonomy";
+import { SLOT_LABELS, type Slot, type StyleWeightKey } from "@/lib/wear/vocab";
+import { FIT_FEEDBACK_LABELS } from "@/lib/wear/vocab";
+import { colorHarmony } from "./color";
+import { easeChecks, fitScore, verticalBalance } from "./proportions";
+import { outfitProof, pairKey, type ProofIndex } from "./proof-of-wear";
+import { maxStatementPieces, pairingPenalty, pairingRejection, slotBlockedReason, STATEMENT_WEIGHTS } from "./slots";
+import type { BodyMeasurements, EngineItem } from "./types";
+import { itemWeatherScore, rainSensitiveShoe, RAIN_LIKELY, type WeatherNote, type WeatherSummary } from "./weather";
+import type { Weights } from "./weights";
+
+export interface SolveInput {
+  items: EngineItem[];
+  occasion: OccasionBand;
+  weather: WeatherSummary | null;
+  ignoreWeather: boolean;
+  body: BodyMeasurements | null;
+  proof: ProofIndex;
+  weights: Weights;
+  /** Item id = use exactly this piece; null = keep the slot empty. */
+  locks?: Partial<Record<Slot, string | null>>;
+  now: Date;
+  limit?: number;
+}
+
+export interface Reason {
+  kind: StyleWeightKey | "rule";
+  tone: "plus" | "minus" | "info";
+  text: string;
+}
+
+export interface ScoredOutfit {
+  key: string;
+  pieces: Partial<Record<Slot, EngineItem>>;
+  /** 0–100. */
+  score: number;
+  breakdown: Record<StyleWeightKey, number | null>;
+  reasons: Reason[];
+  flags: string[];
+  untried: boolean;
+}
+
+export interface SolveResult {
+  outfits: ScoredOutfit[];
+  /** Best well-scoring combination never worn before, if not already listed. */
+  stretch: ScoredOutfit | null;
+  /** Core slots with nothing suitable for this occasion. */
+  missingSlots: Slot[];
+  /** Eligible piece ids per slot, best first: drives the swap control. */
+  candidates: Partial<Record<Slot, string[]>>;
+}
+
+const CORE: Slot[] = ["top", "bottom", "shoes"];
+const CORE_K = 12;
+const OPTIONAL_K = 4;
+const KEEP_CORES = 40;
+const FESTIVE = new Set<OccasionBand>(["festive_day", "wedding_evening"]);
+const LAYER_OCCASIONS = new Set<OccasionBand>(["work_smart", "festive_day", "wedding_evening"]);
+const DAY_MS = 86_400_000;
+
+interface Unary {
+  item: EngineItem;
+  weather: number | null;
+  weatherNotes: WeatherNote[];
+  fit: number | null;
+  fitNotes: Reason[];
+  freshness: number;
+  freshNote: Reason | null;
+  rank: number;
+}
+
+function daysSince(iso: string | null, now: Date): number | null {
+  return iso ? Math.floor((now.getTime() - new Date(iso).getTime()) / DAY_MS) : null;
+}
+
+function unaryFor(item: EngineItem, input: SolveInput): Unary {
+  const useWeather = input.weather && !input.ignoreWeather;
+  const w = useWeather ? itemWeatherScore(item, input.weather!) : null;
+
+  const fitNotes: Reason[] = [];
+  let fit: number | null = null;
+  if (input.body) {
+    const checks = easeChecks(item, input.body);
+    fit = fitScore(checks);
+    for (const c of checks) {
+      if (c.status !== "ok") {
+        fitNotes.push({
+          kind: "fit",
+          tone: "minus",
+          text: `${item.name}: ${c.dim} is ${c.status} for your ${input.body.fitPreference} preference (${signed(c.ease)} cm ease)`,
+        });
+      }
+    }
+    const ok = checks.find((c) => c.status === "ok" && (c.dim === "chest" || c.dim === "seat"));
+    if (ok) {
+      fitNotes.push({
+        kind: "fit",
+        tone: "plus",
+        text: `${item.name}: ${signed(ok.ease)} cm ${ok.dim} ease suits your ${input.body.fitPreference} preference`,
+      });
+    }
+  }
+  const feedback = input.proof.latestFeedback.get(item.id);
+  if (feedback && feedback !== "just_right") {
+    fit = Math.min(fit ?? 0.7, 0.4);
+    fitNotes.push({ kind: "fit", tone: "minus", text: `Last time you said ${item.name} was ${FIT_FEEDBACK_LABELS[feedback].toLowerCase()}` });
+  }
+
+  const days = daysSince(item.lastWornAt, input.now);
+  let freshness = days === null ? 0.8 : days < 1 ? 0 : Math.min(1, days / 7);
+  let freshNote: Reason | null = null;
+  if (item.wearTestStatus === "trial_30d") {
+    freshness = Math.min(1, freshness + 0.15);
+    freshNote = { kind: "freshness", tone: "plus", text: `${item.name} is on its 30-day trial: wearing it helps decide` };
+  } else if (days === null) {
+    freshNote = { kind: "freshness", tone: "plus", text: `First outing for ${item.name}` };
+  } else if (days >= 14) {
+    freshNote = { kind: "freshness", tone: "plus", text: `${item.name} hasn't been out in ${days} days` };
+  } else if (days < 2) {
+    freshNote = { kind: "freshness", tone: "minus", text: `${item.name} was worn ${days === 0 ? "today" : "yesterday"}` };
+  }
+
+  const parts: [number, number][] = [[input.weights.freshness, freshness]];
+  if (w) parts.push([input.weights.weather, (w.score + 1) / 2]);
+  if (fit !== null) parts.push([input.weights.fit, fit]);
+  const rank = parts.reduce((s, [wt, v]) => s + wt * v, 0) / parts.reduce((s, [wt]) => s + wt, 0);
+
+  return { item, weather: w?.score ?? null, weatherNotes: w?.notes ?? [], fit, fitNotes, freshness, freshNote, rank };
+}
+
+const signed = (n: number) => (n > 0 ? `+${n}` : `${n}`);
+const byRank = (a: Unary, b: Unary) => b.rank - a.rank || a.item.id.localeCompare(b.item.id);
+
+function eligible(item: EngineItem, occasion: OccasionBand): boolean {
+  if (!item.slot || item.wearTestStatus === "archived") return false;
+  return item.occasionBands.length === 0 || item.occasionBands.includes(occasion);
+}
+
+function statementCount(pieces: (EngineItem | null | undefined)[]): number {
+  return pieces.filter((p) => p?.visualWeight && STATEMENT_WEIGHTS.has(p.visualWeight)).length;
+}
+
+export function solve(input: SolveInput): SolveResult {
+  const limit = input.limit ?? 5;
+  const locks = input.locks ?? {};
+  const unary = new Map<string, Unary>();
+  const bySlot = new Map<Slot, Unary[]>();
+
+  for (const item of input.items) {
+    const lockedHere = item.slot && locks[item.slot] === item.id;
+    if (!lockedHere && !eligible(item, input.occasion)) continue;
+    if (!item.slot) continue;
+    const u = unaryFor(item, input);
+    unary.set(item.id, u);
+    bySlot.set(item.slot, [...(bySlot.get(item.slot) ?? []), u]);
+  }
+  for (const list of bySlot.values()) list.sort(byRank);
+
+  const candidates: Partial<Record<Slot, string[]>> = {};
+  for (const [slot, list] of bySlot) candidates[slot] = list.map((u) => u.item.id);
+
+  /** Options for a slot: the locked piece, an empty slot, or the top-K candidates. */
+  const options = (slot: Slot, k: number): (Unary | null)[] => {
+    if (slot in locks) {
+      const id = locks[slot];
+      return [id ? (unary.get(id) ?? null) : null];
+    }
+    const list = (bySlot.get(slot) ?? []).slice(0, k);
+    return list.length ? list : [null];
+  };
+
+  const missingSlots = CORE.filter((s) => !(s in locks) && !(bySlot.get(s)?.length));
+  const maxStatements = maxStatementPieces(input.occasion);
+
+  // 1. Core combinations (top × bottom × shoes), cheap partial score, keep the best.
+  type Core = { top: Unary | null; bottom: Unary | null; shoes: Unary | null; partial: number };
+  const cores: Core[] = [];
+  for (const top of options("top", CORE_K)) {
+    for (const bottom of options("bottom", CORE_K)) {
+      if (statementCount([top?.item, bottom?.item]) > maxStatements) continue;
+      if (pairingRejection({ top: top?.item, bottom: bottom?.item })) continue;
+      for (const shoes of options("shoes", CORE_K)) {
+        if (statementCount([top?.item, bottom?.item, shoes?.item]) > maxStatements) continue;
+        const pieces = { top: top?.item, bottom: bottom?.item, shoes: shoes?.item };
+        cores.push({ top, bottom, shoes, partial: scoreOutfit(pieces, input, unary).score });
+      }
+    }
+  }
+  cores.sort((a, b) => b.partial - a.partial || keyOf(a).localeCompare(keyOf(b)));
+
+  // 2. Extend each kept core with optional slots, choosing what improves the score.
+  const full: ScoredOutfit[] = [];
+  for (const core of cores.slice(0, KEEP_CORES)) {
+    let pieces: Partial<Record<Slot, EngineItem>> = compact({ top: core.top?.item, bottom: core.bottom?.item, shoes: core.shoes?.item });
+    const ctx = () => ({
+      topCategory: pieces.top?.category ?? null,
+      shoeSubCategory: pieces.shoes?.subCategory ?? null,
+      occasion: input.occasion,
+    });
+    for (const slot of ["layer", "drape", "socks", "hat"] as Slot[]) {
+      if (slotBlockedReason(slot, ctx()) && !(slot in locks && locks[slot])) continue;
+      if (!(slot in locks) && !wantsOptional(slot, input)) continue;
+      // Locked pieces are always used; a layer is used when the weather calls for one;
+      // any other optional piece must earn its place by raising the score.
+      const required = slot in locks || (slot === "layer" && weatherNeedsLayer(input));
+      let best = required ? null : scoreOutfit(pieces, input, unary);
+      let choice: EngineItem | null = null;
+      for (const opt of options(slot, OPTIONAL_K)) {
+        if (!opt) continue;
+        const trial = { ...pieces, [slot]: opt.item };
+        if (statementCount(Object.values(trial)) > maxStatements) continue;
+        const s = scoreOutfit(trial, input, unary);
+        if (best === null || s.score > best.score + (required ? 0 : 0.5)) {
+          best = s;
+          choice = opt.item;
+        }
+      }
+      if (choice) pieces = { ...pieces, [slot]: choice };
+    }
+    full.push(scoreOutfit(pieces, input, unary));
+  }
+
+  // 3. Pick a varied top list: penalise repeating the same top or bottom.
+  const pool = [...full].sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+  const picked: ScoredOutfit[] = [];
+  const used = new Map<string, number>();
+  while (picked.length < limit && pool.length) {
+    let bestIdx = 0;
+    let bestVal = -Infinity;
+    pool.forEach((o, i) => {
+      const repeats = (["top", "bottom"] as Slot[]).reduce((n, s) => n + (used.get(o.pieces[s]?.id ?? "") ?? 0), 0);
+      const shoeRepeats = used.get(o.pieces.shoes?.id ?? "") ?? 0;
+      const val = o.score - 6 * repeats - 2 * shoeRepeats;
+      if (val > bestVal) {
+        bestVal = val;
+        bestIdx = i;
+      }
+    });
+    const [o] = pool.splice(bestIdx, 1);
+    picked.push(o!);
+    for (const s of ["top", "bottom", "shoes"] as Slot[]) {
+      const id = o!.pieces[s]?.id;
+      if (id) used.set(id, (used.get(id) ?? 0) + 1);
+    }
+  }
+
+  picked.sort((a, b) => b.score - a.score || a.key.localeCompare(b.key));
+  const bestScore = picked[0]?.score ?? 0;
+  // "Untried" only means something once there is wear history to compare against.
+  const stretch =
+    input.proof.logCount > 0
+      ? (pool.find((o) => o.untried && o.score >= bestScore * 0.8 && !picked.some((p) => p.key === o.key)) ?? null)
+      : null;
+
+  return { outfits: picked, stretch, missingSlots, candidates };
+}
+
+function weatherNeedsLayer(input: SolveInput): boolean {
+  const w = input.weather && !input.ignoreWeather ? input.weather : null;
+  return w !== null && (w.dayFeelsC < 18 || w.dayToEveningDelta >= 6);
+}
+
+function wantsOptional(slot: Slot, input: SolveInput): boolean {
+  const w = input.weather && !input.ignoreWeather ? input.weather : null;
+  switch (slot) {
+    case "layer":
+      return LAYER_OCCASIONS.has(input.occasion) || (w !== null && (w.dayFeelsC < 18 || w.dayToEveningDelta >= 6));
+    case "drape":
+      return FESTIVE.has(input.occasion);
+    case "socks":
+      return true;
+    case "hat":
+      return w !== null && w.dayFeelsC >= 30 && w.precipProb < 30 && !FESTIVE.has(input.occasion);
+    default:
+      return false;
+  }
+}
+
+function compact(p: Partial<Record<Slot, EngineItem | undefined>>): Partial<Record<Slot, EngineItem>> {
+  return Object.fromEntries(Object.entries(p).filter(([, v]) => v)) as Partial<Record<Slot, EngineItem>>;
+}
+
+const SLOT_ORDER: Slot[] = ["hat", "layer", "top", "drape", "bottom", "shoes", "socks"];
+
+function keyOf(p: { top: Unary | null; bottom: Unary | null; shoes: Unary | null }): string {
+  return [p.top?.item.id, p.bottom?.item.id, p.shoes?.item.id].map((x) => x ?? "-").join("+");
+}
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+
+/** Score a concrete outfit; also used to re-score a fully locked (swapped) outfit. */
+export function scoreOutfit(
+  pieces: Partial<Record<Slot, EngineItem | undefined>>,
+  input: SolveInput,
+  unary: Map<string, Unary>,
+): ScoredOutfit {
+  const clean = compact(pieces);
+  const slots = SLOT_ORDER.filter((s) => clean[s]);
+  const items = slots.map((s) => clean[s]!);
+  const us = items.map((i) => unary.get(i.id) ?? unaryFor(i, input));
+  const reasons: Reason[] = [];
+  const flags: string[] = [];
+
+  const color = colorHarmony(
+    slots.map((s) => ({ slot: s, name: clean[s]!.name, colors: clean[s]!.colors })),
+    { undertone: input.body?.undertone, contrastLevel: input.body?.contrastLevel ?? null },
+  );
+  for (const n of color.notes) reasons.push({ kind: "color", tone: color.score >= 0.6 ? "plus" : "minus", text: n });
+
+  const weatherVals = us.map((u) => u.weather).filter((v): v is number => v !== null);
+  const weather = weatherVals.length ? (mean(weatherVals)! + 1) / 2 : null;
+  for (const u of us) {
+    for (const n of u.weatherNotes) {
+      reasons.push({ kind: "weather", tone: n.kind === "bonus" ? "plus" : "minus", text: `${u.item.name}: ${n.text}` });
+    }
+  }
+
+  const fitVals = us.map((u) => u.fit).filter((v): v is number => v !== null);
+  const top = clean.top;
+  const topLength = top?.measurements["length"];
+  if (input.body?.heightCm && top && topLength) {
+    const balance = verticalBalance(input.body.heightCm, topLength);
+    fitVals.push(balance);
+    if (balance >= 0.7) reasons.push({ kind: "fit", tone: "plus", text: `${top.name}'s length splits your frame in pleasing thirds` });
+  }
+  const fit = mean(fitVals);
+  for (const u of us) reasons.push(...u.fitNotes);
+
+  const proofR = outfitProof(items.map((i) => i.id), input.proof, { top: clean.top?.id, bottom: clean.bottom?.id });
+  if (proofR.coreWornCount > 0) {
+    reasons.push({
+      kind: "proof",
+      tone: "plus",
+      text: `You've worn ${clean.top!.name} with ${clean.bottom!.name} ${proofR.coreWornCount === 1 ? "once" : `${proofR.coreWornCount} times`}`,
+    });
+  } else if (proofR.rejectedBefore) {
+    reasons.push({ kind: "proof", tone: "minus", text: "You've swapped pieces out of this pairing before" });
+  } else if (proofR.untried && input.proof.logCount > 0) {
+    reasons.push({ kind: "proof", tone: "info", text: "A combination you haven't tried yet" });
+  }
+  const proof = input.proof.logCount > 0 ? proofR.score : null;
+  // Proof-of-wear priority: a top + bottom you've actually worn (and not swapped away) beats simulation.
+  const corePair = clean.top && clean.bottom ? (input.proof.pairs.get(pairKey(clean.top.id, clean.bottom.id)) ?? 0) : 0;
+  const formulaBonus = corePair > 0 ? Math.min(9, 3 * proofR.coreWornCount) : 0;
+
+  const freshness = mean(us.map((u) => u.freshness));
+  for (const u of us) if (u.freshNote) reasons.push(u.freshNote);
+
+  const statements = items.filter((i) => i.visualWeight && STATEMENT_WEIGHTS.has(i.visualWeight));
+  if (statements.length === 1) reasons.push({ kind: "rule", tone: "plus", text: `One statement piece (${statements[0]!.name}) leads; the rest supports it` });
+  if (statements.length === 2) reasons.push({ kind: "rule", tone: "info", text: `Two statement pieces: festive enough to carry both` });
+  if (top?.category === "kurta") reasons.push({ kind: "rule", tone: "info", text: "No hat or socks with a kurta" });
+
+  const penalty = pairingPenalty({ top: clean.top, bottom: clean.bottom, shoes: clean.shoes });
+  if (penalty) reasons.push({ kind: "rule", tone: "minus", text: penalty.reason });
+  // Shoes that get ruined in likely rain are close to a hard no (still soft: weather can be ignored).
+  const w = input.weather && !input.ignoreWeather ? input.weather : null;
+  const rainPenalty = w && w.precipProb >= RAIN_LIKELY && clean.shoes && rainSensitiveShoe(clean.shoes) ? 8 : 0;
+
+  for (const i of items) {
+    if (i.tailoringNote) flags.push(`${i.name}: tailoring pending (${i.tailoringNote})`);
+    if (i.occasionBands.length === 0) flags.push(`${i.name} has no occasions set yet`);
+  }
+
+  const r2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100);
+  const breakdown: Record<StyleWeightKey, number | null> = {
+    color: items.length >= 2 ? color.score : null,
+    weather: r2(weather),
+    fit: r2(fit),
+    proof,
+    freshness: r2(freshness),
+  };
+  let num = 0;
+  let den = 0;
+  for (const [k, v] of Object.entries(breakdown) as [StyleWeightKey, number | null][]) {
+    if (v === null) continue;
+    num += input.weights[k] * v;
+    den += input.weights[k];
+  }
+  const untaggedPenalty = items.filter((i) => i.occasionBands.length === 0).length * 2;
+  const raw = den ? (num / den) * 100 + formulaBonus - untaggedPenalty - (penalty?.points ?? 0) - rainPenalty : 0;
+  const score = Math.max(0, Math.min(100, Math.round(raw * 10) / 10));
+
+  return {
+    key: slots.map((s) => `${s}:${clean[s]!.id}`).join("|"),
+    pieces: clean,
+    score,
+    breakdown,
+    reasons: dedupe(reasons),
+    flags,
+    // A genuinely fresh combination: never worn together, and nothing in it was swapped away before.
+    untried: proofR.untried && !proofR.rejectedBefore,
+  };
+}
+
+function dedupe(rs: Reason[]): Reason[] {
+  const seen = new Set<string>();
+  return rs.filter((r) => (seen.has(r.text) ? false : (seen.add(r.text), true)));
+}
+
+export function slotLabel(slot: Slot): string {
+  return SLOT_LABELS[slot];
+}
