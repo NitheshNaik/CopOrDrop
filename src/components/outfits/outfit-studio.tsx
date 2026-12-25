@@ -26,7 +26,11 @@ const BREAKDOWN: { key: StyleWeightKey; label: string }[] = [
   { key: "weather", label: "Weather" },
   { key: "fit", label: "Fit" },
   { key: "freshness", label: "Rotation" },
+  { key: "taste", label: "Your taste" },
+  { key: "inspiration", label: "Reference" },
 ];
+/** Shown only while in use: taste once learned, inspiration once a reference is picked. */
+const OPTIONAL_ROWS = new Set<StyleWeightKey>(["taste", "inspiration"]);
 
 type Locks = Partial<Record<Slot, string | null>>;
 
@@ -39,6 +43,7 @@ export function OutfitStudio({
   initialOccasion: OccasionBand;
   initialIgnore: boolean;
 }) {
+  const [inspiredBy, setInspiredBy] = useState<string | null>(initial.inspiredBy);
   const router = useRouter();
   const [, startTransition] = useTransition();
   const [occasion, setOccasion] = useState(initialOccasion);
@@ -49,7 +54,7 @@ export function OutfitStudio({
   const [current, setCurrent] = useState<OutfitView | null>(initial.outfits[0] ?? null);
   const [busy, setBusy] = useState(false);
 
-  async function request(body: { occasion: OccasionBand; ignore_weather: boolean; locks: Locks }): Promise<GenerateResult | null> {
+  async function request(body: { occasion: OccasionBand; ignore_weather: boolean; locks: Locks; inspired_by: string | null }): Promise<GenerateResult | null> {
     setBusy(true);
     try {
       const res = await fetch("/api/outfits", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
@@ -66,13 +71,14 @@ export function OutfitStudio({
     }
   }
 
-  async function generate(next: { occasion?: OccasionBand; ignore?: boolean; locks?: Locks } = {}) {
+  async function generate(next: { occasion?: OccasionBand; ignore?: boolean; locks?: Locks; inspired?: string | null } = {}) {
     const o = next.occasion ?? occasion;
     const ig = next.ignore ?? ignoreWeather;
     const lk = next.locks ?? locks;
-    const params = new URLSearchParams({ occasion: o, ...(ig ? { indoor: "1" } : {}) });
+    const insp = next.inspired !== undefined ? next.inspired : inspiredBy;
+    const params = new URLSearchParams({ occasion: o, ...(ig ? { indoor: "1" } : {}), ...(insp ? { inspired: insp } : {}) });
     window.history.replaceState(null, "", `/outfits?${params}`);
-    const r = await request({ occasion: o, ignore_weather: ig, locks: lk });
+    const r = await request({ occasion: o, ignore_weather: ig, locks: lk, inspired_by: insp });
     if (!r) return;
     setResult(r);
     setActive(0);
@@ -82,7 +88,7 @@ export function OutfitStudio({
   /** Score exactly this combination (after a swap, add or remove) without reshuffling the rest. */
   async function rescore(pieces: Partial<Record<Slot, string | null>>) {
     const full: Locks = Object.fromEntries(SLOTS.map((s) => [s, pieces[s] ?? null]));
-    const r = await request({ occasion, ignore_weather: ignoreWeather, locks: full });
+    const r = await request({ occasion, ignore_weather: ignoreWeather, locks: full, inspired_by: inspiredBy });
     if (r?.outfits[0]) setCurrent(r.outfits[0]);
   }
 
@@ -183,6 +189,36 @@ export function OutfitStudio({
               </label>
             )}
           </div>
+          {result.inspirations.length > 0 && (
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-sm">
+              <label htmlFor="inspired-by" className="text-muted-foreground">
+                Inspired by
+              </label>
+              <select
+                id="inspired-by"
+                name="inspired_by"
+                value={inspiredBy ?? ""}
+                disabled={busy}
+                onChange={(e) => {
+                  const v = e.target.value || null;
+                  setInspiredBy(v);
+                  void generate({ inspired: v });
+                }}
+                className="h-9 max-w-64 rounded-md border border-border bg-background px-2 text-sm text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+              >
+                <option value="">No reference</option>
+                {result.inspirations.map((r) => (
+                  <option key={r.id} value={r.id}>
+                    {r.label}
+                    {r.weight === 1.5 ? " ★" : r.weight === 0 ? " (muted)" : ""}
+                  </option>
+                ))}
+              </select>
+              {inspiredBy && (
+                <span className="text-xs text-muted-foreground">A gentle nudge: weather, fit and occasion still come first.</span>
+              )}
+            </div>
+          )}
         </div>
 
         {result.itemCount === 0 ? (
@@ -240,6 +276,7 @@ export function OutfitStudio({
               <dl className="grid gap-2">
                 {BREAKDOWN.map(({ key, label }) => {
                   const v = current.breakdown[key];
+                  if (v === null && OPTIONAL_ROWS.has(key)) return null;
                   return (
                     <div key={key} className="grid grid-cols-[6.5rem_1fr_2.5rem] items-center gap-3 text-sm">
                       <dt className="text-muted-foreground">{label}</dt>

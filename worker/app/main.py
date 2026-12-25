@@ -36,7 +36,8 @@ def build_handlers(settings, sessions: SessionCache, client: httpx.Client) -> di
             ollama_url=settings.ollama_url,
         )
 
-    return {"cutout": cutout, "tag": vision, "size_chart": vision}
+    # Every vision kind runs the same JSON-schema call; the app supplies prompt and schema.
+    return {"cutout": cutout, "tag": vision, "size_chart": vision, "reference_tag": vision}
 
 
 @asynccontextmanager

@@ -8,6 +8,10 @@ export const DEFAULT_WEIGHTS: Weights = {
   fit: 0.15,
   proof: 0.25,
   freshness: 0.15,
+  // Learned taste fades in with swipes (see taste.ts); scaled by its strength.
+  taste: 0.15,
+  // "Inspired by" a reference: at full (favourite) weight this is about 20% of the score.
+  inspiration: 0.25,
 };
 
 /** Apply saved overrides; ignores unknown keys and values outside 0–1. */

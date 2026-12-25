@@ -9,6 +9,9 @@ import { outfitProof, pairKey, type ProofIndex } from "./proof-of-wear";
 import { maxStatementPieces, pairingPenalty, pairingRejection, slotBlockedReason, STATEMENT_WEIGHTS } from "./slots";
 import type { BodyMeasurements, EngineItem } from "./types";
 import { itemWeatherScore, rainSensitiveShoe, RAIN_LIKELY, type WeatherNote, type WeatherSummary } from "./weather";
+import { signatureSimilarity, type StyleSignature } from "./signature";
+import { piecesFromItems, styleFeatures } from "./style-features";
+import { tasteReason, tasteScore, type TasteModel } from "./taste";
 import type { Weights } from "./weights";
 
 export interface SolveInput {
@@ -23,7 +26,16 @@ export interface SolveInput {
   locks?: Partial<Record<Slot, string | null>>;
   now: Date;
   limit?: number;
+  /** Learned taste and how much it may count (0–1, grows with swipes). */
+  taste?: { model: TasteModel; strength: number } | null;
+  /** "Inspired by" a pinned reference; weight 0 (muted) – 1.5 (favourite). */
+  inspiration?: { signature: StyleSignature; weight: number; label: string } | null;
 }
+
+/** Pieces the weather strongly penalises or that fit badly: taste and inspiration may not promote them. */
+export const GUARD_WEATHER = -0.5;
+export const GUARD_FIT = 0.4;
+export const MAX_REFERENCE_WEIGHT = 1.5;
 
 export interface Reason {
   kind: StyleWeightKey | "rule";
@@ -364,6 +376,38 @@ export function scoreOutfit(
     if (i.occasionBands.length === 0) flags.push(`${i.name} has no occasions set yet`);
   }
 
+  // Taste and inspiration are soft nudges, never guardrail overrides: if any piece is strongly
+  // wrong for the weather or fits badly, they are capped at neutral so they can't lift it.
+  const guarded = us.some((u) => (u.weather !== null && u.weather <= GUARD_WEATHER) || (u.fit !== null && u.fit < GUARD_FIT));
+  const capped = (v: number) => (guarded ? Math.min(v, 0.5) : v);
+
+  let taste: number | null = null;
+  const tasteStrengthNow = input.taste?.strength ?? 0;
+  if (input.taste && tasteStrengthNow > 0 && items.length >= 2) {
+    const feats = styleFeatures(piecesFromItems(items));
+    taste = capped(tasteScore(input.taste.model, feats));
+    const why = tasteReason(input.taste.model, feats);
+    if (why && ((why.tone === "plus" && taste >= 0.6) || (why.tone === "minus" && taste <= 0.4))) {
+      reasons.push({ kind: "taste", tone: why.tone, text: why.text });
+    }
+  }
+
+  let inspiration: number | null = null;
+  const inspWeight = Math.min(MAX_REFERENCE_WEIGHT, Math.max(0, input.inspiration?.weight ?? 0));
+  if (input.inspiration && inspWeight > 0) {
+    const match = signatureSimilarity(input.inspiration.signature, clean);
+    inspiration = capped(match.score);
+    const pct = Math.round(match.score * 100);
+    reasons.push({
+      kind: "inspiration",
+      tone: match.score >= 0.6 ? "plus" : "info",
+      text: `${pct}% like “${input.inspiration.label}”`,
+    });
+    if (guarded && match.score > 0.5) {
+      reasons.push({ kind: "inspiration", tone: "info", text: "Weather or fit comes first, so the reference can't lift this look further" });
+    }
+  }
+
   const r2 = (v: number | null) => (v === null ? null : Math.round(v * 100) / 100);
   const breakdown: Record<StyleWeightKey, number | null> = {
     color: items.length >= 2 ? color.score : null,
@@ -371,13 +415,20 @@ export function scoreOutfit(
     fit: r2(fit),
     proof,
     freshness: r2(freshness),
+    taste: r2(taste),
+    inspiration: r2(inspiration),
+  };
+  const effective: Weights = {
+    ...input.weights,
+    taste: input.weights.taste * tasteStrengthNow,
+    inspiration: input.weights.inspiration * (inspWeight / MAX_REFERENCE_WEIGHT),
   };
   let num = 0;
   let den = 0;
   for (const [k, v] of Object.entries(breakdown) as [StyleWeightKey, number | null][]) {
-    if (v === null) continue;
-    num += input.weights[k] * v;
-    den += input.weights[k];
+    if (v === null || effective[k] === 0) continue;
+    num += effective[k] * v;
+    den += effective[k];
   }
   const untaggedPenalty = items.filter((i) => i.occasionBands.length === 0).length * 2;
   const raw = den ? (num / den) * 100 + formulaBonus - untaggedPenalty - (penalty?.points ?? 0) - rainPenalty : 0;

@@ -47,3 +47,24 @@ export function named(items: EngineItem[], name: string): EngineItem {
   if (!it) throw new Error(`fixture item not found: ${name}`);
   return it;
 }
+
+/** A reference signature copied from closet pieces (exact colours), for matching tests. */
+export function signatureOf(names: string[], occasion: import("@/lib/wardrobe/taxonomy").OccasionBand | null = null) {
+  return {
+    occasion,
+    vibes: ["classic", "minimal"] as import("@/lib/references/vocab").Vibe[],
+    pieces: names.map((n) => {
+      const i = byName(n);
+      const c = i.colors[0]!;
+      return {
+        slot: i.slot!,
+        category: i.category,
+        subCategory: i.subCategory,
+        colorName: "white" as const,
+        lab: c.lab,
+        hex: c.hex,
+        visualWeight: i.visualWeight ?? "plain",
+      };
+    }),
+  };
+}

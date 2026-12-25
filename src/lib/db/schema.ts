@@ -28,6 +28,7 @@ import { CONTRAST_LEVELS, FACIAL_HAIR, FIT_PREFERENCES, UNDERTONES } from "../pr
 import { FIT_FEEDBACK, SLOTS, STYLE_WEIGHT_SOURCES, WEAR_OUTCOMES } from "../wear/vocab";
 import { DISMISS_REASONS } from "../invest/vocab";
 import type { ForecastSnapshot } from "../weather/types";
+import type { StyleSignature } from "../engine/signature";
 
 export const categoryEnum = pgEnum("garment_category", CATEGORIES);
 export const occasionBandEnum = pgEnum("occasion_band", OCCASION_BANDS);
@@ -75,7 +76,7 @@ export const wardrobeItems = pgTable(
 export type WardrobeItem = typeof wardrobeItems.$inferSelect;
 export type NewWardrobeItem = typeof wardrobeItems.$inferInsert;
 
-export const AI_JOB_KINDS = ["cutout", "tag", "size_chart"] as const;
+export const AI_JOB_KINDS = ["cutout", "tag", "size_chart", "reference_tag"] as const;
 export const AI_JOB_STATUSES = ["queued", "running", "succeeded", "failed"] as const;
 export type AiJobKind = (typeof AI_JOB_KINDS)[number];
 export type AiJobStatus = (typeof AI_JOB_STATUSES)[number];
@@ -91,6 +92,8 @@ export const aiJobs = pgTable(
     kind: aiJobKindEnum("kind").notNull(),
     status: aiJobStatusEnum("status").notNull().default("queued"),
     itemId: uuid("item_id").references(() => wardrobeItems.id, { onDelete: "cascade" }),
+    /** Set for reference-board jobs (cut-out + signature) instead of itemId. */
+    referenceId: uuid("reference_id").references(() => styleReferences.id, { onDelete: "cascade" }),
     imageSha256: text("image_sha256"),
     /** Model identifier; part of the memoization key. */
     model: text("model").notNull(),
@@ -107,6 +110,7 @@ export const aiJobs = pgTable(
   (t) => [
     index("ai_jobs_queue_idx").on(t.status, t.createdAt),
     index("ai_jobs_item_idx").on(t.itemId, t.kind, t.createdAt),
+    index("ai_jobs_reference_idx").on(t.referenceId, t.kind, t.createdAt),
     index("ai_jobs_memo_idx").on(t.kind, t.imageSha256, t.model, t.status),
   ],
 );
@@ -215,3 +219,53 @@ export const gapDismissals = pgTable("gap_dismissals", {
 });
 
 export type GapDismissal = typeof gapDismissals.$inferSelect;
+
+/**
+ * Reference board: inspiration outfit photos. Originals are re-encoded without EXIF.
+ * The signature is AI-suggested until the user edits it (signature_confirmed), after
+ * which re-runs never overwrite it.
+ */
+export const styleReferences = pgTable(
+  "style_references",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    imagePath: text("image_path").notNull(),
+    cutoutPath: text("cutout_path"),
+    sha256: text("sha256").notNull(),
+    label: text("label").notNull(),
+    occasionTag: occasionBandEnum("occasion_tag"),
+    /** 0 muted, 1 normal, 1.5 favourite. */
+    weight: real("weight").notNull().default(1),
+    signature: jsonb("signature_json").$type<StyleSignature>(),
+    palette: jsonb("palette").$type<PaletteColor[]>().notNull().default([]),
+    signatureConfirmed: boolean("signature_confirmed").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("style_references_sha_idx").on(t.sha256),
+    check("style_references_weight", sql`${t.weight} in (0, 1, 1.5)`),
+  ],
+);
+
+export type StyleReference = typeof styleReferences.$inferSelect;
+
+/**
+ * A/B taste swipes. Refs are "look:<top>|<bottom>|<shoes>" or "ref:<uuid>"; features are
+ * stored as computed at swipe time (feature_version) so later feature changes can't corrupt them.
+ */
+export const tasteSwipes = pgTable(
+  "taste_swipes",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    winnerRef: text("winner_ref").notNull(),
+    loserRef: text("loser_ref").notNull(),
+    winnerFeatures: real("winner_features").array().notNull(),
+    loserFeatures: real("loser_features").array().notNull(),
+    featureVersion: integer("feature_version").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("taste_swipes_created_idx").on(t.createdAt)],
+);
+
+export type TasteSwipe = typeof tasteSwipes.$inferSelect;

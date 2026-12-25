@@ -85,6 +85,8 @@ export async function enqueueItemJobs(item: WardrobeItem, { force = false } = {}
           and(
             eq(aiJobs.kind, job.kind),
             eq(aiJobs.imageSha256, item.imageSha256),
+            // Only reuse closet-item results: a reference's cut-out is deleted with the reference.
+            isNotNull(aiJobs.itemId),
             eq(aiJobs.model, job.model),
             eq(aiJobs.status, "succeeded"),
             ...Object.entries(job.memoKey ?? {}).map(([k, v]) => sql`${aiJobs.input} ->> ${k} = ${v}`),

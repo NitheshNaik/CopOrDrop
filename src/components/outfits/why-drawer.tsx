@@ -12,6 +12,8 @@ const GROUPS: { kind: Reason["kind"]; label: string }[] = [
   { kind: "weather", label: "Weather" },
   { kind: "fit", label: "Fit" },
   { kind: "freshness", label: "Rotation" },
+  { kind: "taste", label: "Your taste" },
+  { kind: "inspiration", label: "Reference" },
   { kind: "rule", label: "Styling rules" },
 ];
 

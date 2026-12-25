@@ -78,3 +78,20 @@ def test_requires_prompt_schema_and_input(tmp_path):
         run(tmp_path, client_returning("{}"), schema=None)
     with pytest.raises(VisionError, match="nothing to read"):
         run(tmp_path, client_returning("{}"), image_path="originals/missing.jpg")
+
+
+
+def test_every_app_job_kind_has_a_handler():
+    """Mirror of AI_JOB_KINDS in src/lib/db/schema.ts: every kind the app queues must be runnable."""
+    import httpx
+
+    from app.main import build_handlers
+
+    class Settings:
+        media_dir = "/tmp"
+        cutout_max_side = 10
+        vision_max_side = 10
+        ollama_url = "http://x"
+
+    handlers = build_handlers(Settings(), sessions=None, client=httpx.Client())
+    assert {"cutout", "tag", "size_chart", "reference_tag"} <= set(handlers)

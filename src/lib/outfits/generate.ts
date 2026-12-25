@@ -1,6 +1,6 @@
 import { isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db/client";
-import { styleWeights, wardrobeItems } from "@/lib/db/schema";
+import { styleReferences, styleWeights, wardrobeItems } from "@/lib/db/schema";
 import { buildProofIndex } from "@/lib/engine/proof-of-wear";
 import { solve, type Reason, type ScoredOutfit } from "@/lib/engine/solver";
 import { toEngineItem, type EngineItem } from "@/lib/engine/types";
@@ -8,6 +8,8 @@ import { EVENING_COOLS, summarize, type WeatherSummary } from "@/lib/engine/weat
 import { resolveWeights } from "@/lib/engine/weights";
 import { ghostsFor, type GhostView } from "@/lib/invest/ghosts";
 import { listDismissals } from "@/lib/invest/store";
+import { effectiveSignature } from "@/lib/references/store";
+import { tasteState, type TasteState } from "@/lib/taste/store";
 import { getProfile, toBodyMeasurements } from "@/lib/profile/store";
 import type { OccasionBand } from "@/lib/wardrobe/taxonomy";
 import { homeWeather } from "@/lib/weather/store";
@@ -42,6 +44,13 @@ export interface WeatherView {
   summary: WeatherSummary | null;
 }
 
+export interface InspirationOption {
+  id: string;
+  label: string;
+  imagePath: string;
+  weight: number;
+}
+
 export interface GenerateResult {
   outfits: OutfitView[];
   missingSlots: Slot[];
@@ -52,12 +61,17 @@ export interface GenerateResult {
   hasProfile: boolean;
   logCount: number;
   itemCount: number;
+  /** References with a usable signature, for the "Inspired by" picker. */
+  inspirations: InspirationOption[];
+  inspiredBy: string | null;
+  taste: { count: number; strength: number };
 }
 
 export interface GenerateRequest {
   occasion: OccasionBand;
   ignoreWeather: boolean;
   locks?: Partial<Record<Slot, string | null>>;
+  inspiredBy?: string | null;
 }
 
 const piece = (i: EngineItem): PieceView => ({
@@ -77,13 +91,18 @@ function view(o: ScoredOutfit, stretch: boolean): OutfitView {
 
 export async function generateOutfits(req: GenerateRequest, now = new Date()): Promise<GenerateResult> {
   const db = getDb();
-  const [rows, profile, weightRows, logs, dismissals] = await Promise.all([
+  const [rows, profile, weightRows, logs, dismissals, refs, taste] = await Promise.all([
     db.select().from(wardrobeItems).where(isNull(wardrobeItems.deletedAt)),
     getProfile(),
     db.select({ key: styleWeights.key, value: styleWeights.value }).from(styleWeights),
     loggedWears(),
     listDismissals(),
+    db.select().from(styleReferences),
+    tasteState().catch((): TasteState | null => null),
   ]);
+  const usableRefs = refs.filter((r) => effectiveSignature(r));
+  const chosen = req.inspiredBy ? usableRefs.find((r) => r.id === req.inspiredBy) : undefined;
+  const chosenSig = chosen ? effectiveSignature(chosen) : null;
   const reading = await homeWeather(profile, now);
   const summary = reading.snapshot ? summarize(reading.snapshot) : null;
   const items = rows.map(toEngineItem);
@@ -99,6 +118,9 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
     weights: resolveWeights(weightRows),
     locks: req.locks,
     now,
+    taste: taste && taste.strength > 0 ? { model: taste.model, strength: taste.strength } : null,
+    // A muted reference still steers when picked explicitly, at normal strength.
+    inspiration: chosen && chosenSig ? { signature: chosenSig, weight: chosen.weight || 1, label: chosen.label } : null,
   });
 
   // Ghost cards: empty core slots, plus a layer when the evening cools and none is owned.
@@ -122,5 +144,10 @@ export async function generateOutfits(req: GenerateRequest, now = new Date()): P
     hasProfile: body !== null,
     logCount: logs.length,
     itemCount: items.length,
+    inspirations: usableRefs
+      .sort((a, b) => b.weight - a.weight || b.createdAt.getTime() - a.createdAt.getTime())
+      .map((r) => ({ id: r.id, label: r.label, imagePath: r.imagePath, weight: r.weight })),
+    inspiredBy: chosen ? chosen.id : null,
+    taste: { count: taste?.count ?? 0, strength: taste?.strength ?? 0 },
   };
 }
