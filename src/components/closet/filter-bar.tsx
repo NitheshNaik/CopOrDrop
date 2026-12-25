@@ -1,15 +1,28 @@
 "use client";
 
-import { Search } from "lucide-react";
+import { SlidersHorizontal, X } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useEffect, useRef, useState, useTransition } from "react";
+import { useTransition } from "react";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { EMPTY_FILTERS, activeFilterCount, filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
-  CATEGORIES,
-  CATEGORY_LABELS,
+  EMPTY_FILTERS,
+  KIND_GROUPS,
+  activeFilterCount,
+  chipGroups,
+  filtersToSearch,
+  isGroupOn,
+  isOptionOn,
+  kindCount,
+  kindPicks,
+  refineCount,
+  toggleGroup,
+  toggleOption,
+  withoutRefine,
+  type ClosetFilters,
+  type RefineKey,
+} from "@/lib/wardrobe/filters";
+import {
   FABRIC_OPTION_LABELS,
   OCCASION_BANDS,
   OCCASION_LABELS,
@@ -18,11 +31,18 @@ import {
   WEAR_TEST_LABELS,
   WEAR_TEST_STATUSES,
   WEIGHT_TIERS,
-  isCategory,
 } from "@/lib/wardrobe/taxonomy";
 import { cn } from "@/lib/utils";
 import { selectClass } from "./field";
-import { pillClass } from "./item-form";
+
+/** Small chip: kinds along the top, options in the Filters panel, active filters under the header. */
+const chipClass =
+  "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border border-border px-3 text-[13px] whitespace-nowrap transition-colors hover:border-foreground/40 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring";
+const chipOn = "border-primary bg-primary font-bold text-primary-foreground hover:border-primary";
+
+function Count({ n, on }: { n: number; on: boolean }) {
+  return <span className={cn("tabular-nums", on ? "opacity-80" : "text-muted-foreground")}>{n}</span>;
+}
 
 function FilterSelect<T extends string>({
   id,
@@ -49,7 +69,7 @@ function FilterSelect<T extends string>({
       <select
         id={id}
         name={id}
-        className={cn(selectClass, "h-8 min-w-36 text-sm")}
+        className={cn(selectClass, "h-9 w-full text-sm")}
         value={value ?? ""}
         onChange={(e) => onChange((e.target.value || null) as T | null)}
       >
@@ -64,109 +84,174 @@ function FilterSelect<T extends string>({
   );
 }
 
-export function FilterBar({
-  filters,
-  selectedId,
-  resultCount,
-  onPendingChange,
-}: {
-  filters: ClosetFilters;
-  selectedId: string | null;
-  resultCount: number;
-  onPendingChange: (pending: boolean) => void;
-}) {
+/** What each active refinement chip says. */
+function refineChips(f: ClosetFilters): { key: RefineKey; label: string }[] {
+  const chips: { key: RefineKey; label: string }[] = [];
+  if (f.occasion) chips.push({ key: "occasion", label: OCCASION_LABELS[f.occasion] });
+  if (f.visualWeight) chips.push({ key: "visualWeight", label: VISUAL_WEIGHT_LABELS[f.visualWeight] });
+  if (f.fabricWeight) chips.push({ key: "fabricWeight", label: `${FABRIC_OPTION_LABELS.weight_tier[f.fabricWeight]} fabric` });
+  if (f.status) chips.push({ key: "status", label: WEAR_TEST_LABELS[f.status] });
+  if (f.tailoring) chips.push({ key: "tailoring", label: "Tailoring queue" });
+  return chips;
+}
+
+/**
+ * Closet filter state shared by the header toolbar (Filters) and the chip rows under it.
+ * Filters live in the URL.
+ */
+export function useClosetFilters(filters: ClosetFilters, selectedId: string | null) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
-  const [q, setQ] = useState(filters.q);
-  const lastPushed = useRef(filters.q);
-
-  useEffect(() => onPendingChange(pending), [pending, onPendingChange]);
-
   const apply = (next: ClosetFilters) =>
     startTransition(() => router.replace(`/closet${filtersToSearch(next, selectedId)}`, { scroll: false }));
+  const clearAll = () => apply(EMPTY_FILTERS);
+  return { filters, pending, apply, clearAll };
+}
 
-  // Debounced search; only pushes when the text actually changed.
-  useEffect(() => {
-    const value = q.trim();
-    if (value === lastPushed.current) return;
-    const t = setTimeout(() => {
-      lastPushed.current = value;
-      apply({ ...filters, q: value });
-    }, 250);
-    return () => clearTimeout(t);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [q]);
+export type ClosetFilterState = ReturnType<typeof useClosetFilters>;
 
-  const active = activeFilterCount(filters);
-
+/** Header toolbar: the Filters panel (kinds of garment, then the other refinements). */
+export function FilterToolbar({ state, counts }: { state: ClosetFilterState; counts: Record<string, number> }) {
+  const { filters, apply } = state;
+  const active = refineCount(filters) + kindPicks(filters).length;
   return (
-    <div className="grid gap-4" aria-busy={pending}>
-      <div className="relative max-w-md">
-        <Search aria-hidden className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
-        <label htmlFor="closet-search" className="sr-only">
-          Search garments by name
-        </label>
-        <Input
-          id="closet-search"
-          name="q"
-          type="search"
-          autoComplete="off"
-          placeholder="Search by name…"
-          className="pl-9"
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-        />
-      </div>
+    <Popover>
+      <PopoverTrigger asChild>
+        <Button variant="outline" className="gap-2">
+          <SlidersHorizontal aria-hidden />
+          Filters
+          {active > 0 && (
+            <span className="grid size-5 place-items-center rounded-full bg-primary text-[11px] font-bold text-primary-foreground tabular-nums">
+              {active}
+              <span className="sr-only"> active</span>
+            </span>
+          )}
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent align="end" className="grid w-[min(24rem,calc(100vw-2rem))] gap-5">
+        {KIND_GROUPS.map((g) => {
+          const groupOn = isGroupOn(filters, g);
+          return (
+            <fieldset key={g.id} className="grid gap-2">
+              <div className="flex items-baseline justify-between gap-2">
+                <legend className="text-sm font-medium">{g.label}</legend>
+                <button
+                  type="button"
+                  className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+                  aria-pressed={groupOn}
+                  onClick={() => apply(toggleGroup(filters, g))}
+                >
+                  {groupOn ? `Clear ${g.label.toLowerCase()}` : `All ${g.label.toLowerCase()}`}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {g.options.map((o) => {
+                  const on = isOptionOn(filters, o);
+                  return (
+                    <button key={o.key} type="button" className={cn(chipClass, on && chipOn)} aria-pressed={on} onClick={() => apply(toggleOption(filters, o))}>
+                      {o.label}
+                      <Count n={kindCount(counts, o.key)} on={on} />
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          );
+        })}
 
-      <ToggleGroup
-        type="multiple"
-        value={filters.categories}
-        onValueChange={(v) => apply({ ...filters, categories: v.filter(isCategory) })}
-        aria-label="Filter by category"
-        className="flex w-full flex-wrap gap-2"
-        spacing={2}
-      >
-        {CATEGORIES.map((c) => (
-          <ToggleGroupItem key={c} value={c} className={cn(pillClass, "min-h-8 py-1 text-[13px]")}>
-            {CATEGORY_LABELS[c]}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
+        <div className="grid gap-3 border-t border-border pt-4">
+          <FilterSelect id="filter-occasion" label="Occasion" value={filters.occasion} options={OCCASION_BANDS} labels={OCCASION_LABELS} anyLabel="Any occasion" onChange={(v) => apply({ ...filters, occasion: v })} />
+          <FilterSelect id="filter-weight" label="Pattern" value={filters.visualWeight} options={VISUAL_WEIGHTS} labels={VISUAL_WEIGHT_LABELS} anyLabel="Any pattern" onChange={(v) => apply({ ...filters, visualWeight: v })} />
+          <FilterSelect id="filter-fabric" label="Fabric weight" value={filters.fabricWeight} options={WEIGHT_TIERS} labels={FABRIC_OPTION_LABELS.weight_tier} anyLabel="Any weight" onChange={(v) => apply({ ...filters, fabricWeight: v })} />
+          <FilterSelect id="filter-status" label="Status" value={filters.status} options={WEAR_TEST_STATUSES} labels={WEAR_TEST_LABELS} anyLabel="All but archived" onChange={(v) => apply({ ...filters, status: v })} />
+          <label className="flex cursor-pointer items-center gap-2 pt-1 text-sm">
+            <input
+              type="checkbox"
+              name="tailoring"
+              className="size-4 accent-foreground"
+              checked={filters.tailoring}
+              onChange={(e) => apply({ ...filters, tailoring: e.target.checked })}
+            />
+            Only pieces waiting for the tailor
+          </label>
+        </div>
 
-      <div className="flex flex-wrap items-end gap-3">
-        <FilterSelect id="filter-occasion" label="Occasion" value={filters.occasion} options={OCCASION_BANDS} labels={OCCASION_LABELS} anyLabel="Any occasion" onChange={(v) => apply({ ...filters, occasion: v })} />
-        <FilterSelect id="filter-weight" label="Pattern" value={filters.visualWeight} options={VISUAL_WEIGHTS} labels={VISUAL_WEIGHT_LABELS} anyLabel="Any pattern" onChange={(v) => apply({ ...filters, visualWeight: v })} />
-        <FilterSelect id="filter-fabric" label="Fabric weight" value={filters.fabricWeight} options={WEIGHT_TIERS} labels={FABRIC_OPTION_LABELS.weight_tier} anyLabel="Any weight" onChange={(v) => apply({ ...filters, fabricWeight: v })} />
-        <FilterSelect id="filter-status" label="Status" value={filters.status} options={WEAR_TEST_STATUSES} labels={WEAR_TEST_LABELS} anyLabel="All but archived" onChange={(v) => apply({ ...filters, status: v })} />
-        <label className="flex h-8 cursor-pointer items-center gap-2 rounded-md border border-input px-3 text-sm has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50">
-          <input
-            type="checkbox"
-            name="tailoring"
-            className="size-4 accent-foreground"
-            checked={filters.tailoring}
-            onChange={(e) => apply({ ...filters, tailoring: e.target.checked })}
-          />
-          Tailoring queue
-        </label>
-        {active > 0 && (
-          <Button
-            variant="link"
-            size="sm"
-            className="h-8 px-1"
-            onClick={() => {
-              setQ("");
-              lastPushed.current = "";
-              apply(EMPTY_FILTERS);
-            }}
-          >
-            Clear filters
+        {activeFilterCount(filters) > 0 && (
+          <Button variant="link" size="sm" className="justify-self-start px-0" onClick={state.clearAll}>
+            Reset all filters
           </Button>
         )}
-      </div>
+      </PopoverContent>
+    </Popover>
+  );
+}
 
-      <p className="text-sm text-muted-foreground tabular-nums" role="status">
-        {pending ? "Updating…" : `${resultCount} ${resultCount === 1 ? "garment" : "garments"}`}
-      </p>
+/** Beside the title: how many garments match (or that the list is updating). */
+export function ResultCount({ state, count }: { state: ClosetFilterState; count: number }) {
+  return (
+    <p className="text-sm text-muted-foreground tabular-nums" role="status">
+      {state.pending ? "Updating…" : `${count} ${count === 1 ? "garment" : "garments"}`}
+    </p>
+  );
+}
+
+/** Under the header: Tops / Bottoms / Shoes / Accessories you own, and removable active filters. */
+export function FilterChips({ state, counts }: { state: ClosetFilterState; counts: Record<string, number> }) {
+  const { filters, pending, apply, clearAll } = state;
+  const groups = chipGroups(counts, filters);
+  const picks = kindPicks(filters);
+  const chips = refineChips(filters);
+  const noKind = filters.categories.length === 0 && filters.types.length === 0;
+  const showGroups = groups.length > 1 || !noKind;
+  const showActive = picks.length > 0 || chips.length > 0;
+  if (!showGroups && !showActive) return null;
+
+  return (
+    <div className="grid gap-3" aria-busy={pending}>
+      {showGroups && (
+        <div role="group" aria-label="Filter by kind" className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1 [scrollbar-width:thin]">
+          <button
+            type="button"
+            className={cn(chipClass, noKind && chipOn)}
+            aria-pressed={noKind}
+            onClick={() => apply({ ...filters, categories: [], types: [] })}
+          >
+            All
+          </button>
+          {groups.map((g) => {
+            const on = isGroupOn(filters, g);
+            return (
+              <button key={g.id} type="button" className={cn(chipClass, on && chipOn)} aria-pressed={on} onClick={() => apply(toggleGroup(filters, g))}>
+                {g.label}
+                <Count n={kindCount(counts, g)} on={on} />
+              </button>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Narrower picks and refinements, each removable; only when there are some. */}
+      {showActive && (
+        <div className="flex flex-wrap items-center gap-2">
+          {picks.map((p) => (
+            <button key={`kind-${p.label}`} type="button" className={cn(chipClass, "bg-secondary")} onClick={() => apply(p.remove)}>
+              {p.label}
+              <X aria-hidden className="size-3.5" />
+              <span className="sr-only">(remove filter)</span>
+            </button>
+          ))}
+          {chips.map((c) => (
+            <button key={c.key} type="button" className={cn(chipClass, "bg-secondary")} onClick={() => apply(withoutRefine(filters, c.key))}>
+              {c.label}
+              <X aria-hidden className="size-3.5" />
+              <span className="sr-only">(remove filter)</span>
+            </button>
+          ))}
+          <Button variant="link" size="sm" className="h-8 px-1" onClick={clearAll}>
+            Clear all
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

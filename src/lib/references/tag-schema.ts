@@ -50,7 +50,7 @@ export function referencePrompt(): string {
     "Reply with JSON only, matching the schema.",
     "garments: every garment the person is wearing that you can clearly see. Ignore the background, jewellery, bags and watches.",
     `  category: one of ${REFERENCE_CATEGORIES.join(", ")}. A kurta is a tunic; a sleeveless band-collar vest or any jacket counts as outerwear; dupatta covers stoles worn with a kurta; ethnic_bottom covers pyjama, palazzo and dhoti.`,
-    `  sub_category: only for kurta (${KURTA_LENGTH_HINT}), shoes (${SUB_CATEGORIES.shoes!.join(", ")}) or ethnic_bottom (${SUB_CATEGORIES.ethnic_bottom!.join(", ")}); otherwise null.`,
+    `  sub_category: only for pants (${SUB_CATEGORIES.pants!.join(", ")}; denim is jeans), kurta (${KURTA_LENGTH_HINT}), shoes (${SUB_CATEGORIES.shoes!.join(", ")}) or ethnic_bottom (${SUB_CATEGORIES.ethnic_bottom!.join(", ")}); otherwise null.`,
     "  color: the closest name from the list for the garment's main colour.",
     "  visual_weight: plain (solid), subtle_weave (texture or tone-on-tone), block_print (printed motifs), embroidery, or metallic_border (zari or metallic trim).",
     "vibes: 2 to 4 words from the list that describe the overall look.",

@@ -2,14 +2,14 @@
 
 import { MotionConfig } from "motion/react";
 import { useRouter } from "next/navigation";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import type { ItemAiStatus } from "@/lib/ai/jobs";
 import type { WardrobeItem } from "@/lib/db/schema";
 import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
 import { cn } from "@/lib/utils";
 import { AddItemDialog } from "./add-item-dialog";
 import { ExportImportMenu } from "./export-import-menu";
-import { FilterBar } from "./filter-bar";
+import { FilterChips, FilterToolbar, ResultCount, useClosetFilters } from "./filter-bar";
 import { ItemCard } from "./item-card";
 import { ItemInspector } from "./item-inspector";
 import { PageHeader } from "@/components/page-header";
@@ -49,17 +49,19 @@ export function ClosetView({
   filters,
   selected,
   totalCount,
+  kindCounts,
   aiStatus,
 }: {
   items: WardrobeItem[];
   filters: ClosetFilters;
   selected: WardrobeItem | null;
   totalCount: number;
+  kindCounts: Record<string, number>;
   aiStatus: Record<string, ItemAiStatus>;
 }) {
   useAiPolling(aiStatus);
-  const [pending, setPending] = useState(false);
-  const onPendingChange = useCallback((p: boolean) => setPending(p), []);
+  const filterState = useClosetFilters(filters, selected?.id ?? null);
+  const pending = filterState.pending;
   const listScroll = useRef(0);
   const lastSelected = useRef<string | null>(null);
 
@@ -91,20 +93,17 @@ export function ClosetView({
           <PageHeader
             id="closet-title"
             title="Closet"
-            description={
-              totalCount > 0 ? (
-                <span className="tabular-nums">
-                  {totalCount} {totalCount === 1 ? "piece" : "pieces"}, each with its photo, measurements and wear history
-                </span>
-              ) : (
-                "Everything you own, photographed and measured, on this computer only."
-              )
-            }
+            titleAside={totalCount > 0 ? <ResultCount state={filterState} count={items.length} /> : undefined}
             actions={
-              <>
-                {totalCount > 0 && <AddItemDialog filters={filters} />}
+              <div className="flex flex-wrap items-center justify-end gap-2">
+                {totalCount > 0 && (
+                  <>
+                    <FilterToolbar state={filterState} counts={kindCounts} />
+                    <AddItemDialog filters={filters} />
+                  </>
+                )}
                 <ExportImportMenu />
-              </>
+              </div>
             }
           />
 
@@ -121,7 +120,7 @@ export function ClosetView({
             </div>
           ) : (
             <>
-              <FilterBar filters={filters} selectedId={selected?.id ?? null} resultCount={items.length} onPendingChange={onPendingChange} />
+              <FilterChips state={filterState} counts={kindCounts} />
               {items.length === 0 ? (
                 <p className="border-t border-border pt-8 text-muted-foreground">
                   Nothing matches these filters. Remove one or clear them all.

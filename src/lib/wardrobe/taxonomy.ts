@@ -19,7 +19,7 @@ export type Category = (typeof CATEGORIES)[number];
 export const CATEGORY_LABELS: Record<Category, string> = {
   shirt: "Shirt",
   tshirt: "T-shirt",
-  pants: "Trousers",
+  pants: "Pants",
   shorts: "Shorts",
   outerwear: "Outerwear",
   shoes: "Shoes",
@@ -39,12 +39,17 @@ export const CATEGORY_GROUPS: { label: string; categories: Category[] }[] = [
 
 /** Categories with a closed sub-category list. Others accept short free text. */
 export const SUB_CATEGORIES: Partial<Record<Category, readonly string[]>> = {
+  pants: ["trousers", "jeans", "chinos", "joggers"],
   kurta: ["long_kurta", "short_kurta"],
   ethnic_bottom: ["pyjama", "palazzo", "dhoti_tapered"],
   shoes: ["sneakers", "loafers", "formal_leather", "sandals_juttis_kolhapuris", "boots"],
 };
 
 export const SUB_CATEGORY_LABELS: Record<string, string> = {
+  trousers: "Trousers",
+  jeans: "Jeans",
+  chinos: "Chinos",
+  joggers: "Joggers",
   long_kurta: "Long kurta",
   short_kurta: "Short kurta",
   pyjama: "Pyjama",
