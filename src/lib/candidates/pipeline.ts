@@ -15,27 +15,31 @@ import { candidateCutoutPath } from "./store";
 const ACTIVE: AiJobStatus[] = ["queued", "running"];
 const KINDS = ["cutout", "tag"] as const;
 
-export async function enqueueCandidateJobs(c: CandidateCheck): Promise<void> {
-  const env = getServerEnv();
-  const db = getDb();
+/** The AI steps a check needs. "Keep photo as is" has no cut-out: tags come from the photo itself. */
+export function candidateJobs(c: Pick<CandidateCheck, "category" | "name" | "imagePath" | "imageSha256" | "photoMode">, env = getServerEnv()) {
+  const keepOriginal = c.photoMode === "original";
   const cutout = candidateCutoutPath(c.imageSha256);
-  const planned = [
+  return [
     // Shop photos are often on a model: keep only the garment (see ai/garment.ts).
-    { kind: "cutout" as const, model: env.CUTOUT_MODEL, input: cutoutInput(c.category, c.imagePath, cutout).input },
+    ...(keepOriginal ? [] : [{ kind: "cutout" as const, model: env.CUTOUT_MODEL, input: cutoutInput(c.category, c.imagePath, cutout).input }]),
     {
       kind: "tag" as const,
       model: env.OLLAMA_MODEL,
       input: {
         image_path: c.imagePath,
-        prefer_image_path: cutout,
+        prefer_image_path: keepOriginal ? c.imagePath : cutout,
         category: c.category,
         prompt: tagPrompt(c.category, c.name),
         schema: tagJsonSchema(c.category),
       },
     },
   ];
+}
+
+export async function enqueueCandidateJobs(c: CandidateCheck, { only }: { only?: (typeof KINDS)[number][] } = {}): Promise<void> {
+  const db = getDb();
   let queued = false;
-  for (const job of planned) {
+  for (const job of candidateJobs(c).filter((j) => !only || only.includes(j.kind))) {
     const active = await db
       .select({ id: aiJobs.id })
       .from(aiJobs)
@@ -46,6 +50,30 @@ export async function enqueueCandidateJobs(c: CandidateCheck): Promise<void> {
     queued = true;
   }
   if (queued) await wakeWorker();
+}
+
+/**
+ * Back from "keep photo as is": show the cut-out this check already had, without waiting in the
+ * AI queue. Only when it was made the same way (same garment kind and cut-out version); otherwise
+ * a new one is queued.
+ */
+export async function restoreOrQueueCutout(c: CandidateCheck): Promise<void> {
+  const db = getDb();
+  const [last] = await db
+    .select({ input: aiJobs.input, result: aiJobs.result })
+    .from(aiJobs)
+    .where(and(eq(aiJobs.candidateId, c.id), eq(aiJobs.kind, "cutout"), eq(aiJobs.status, "succeeded")))
+    .orderBy(desc(aiJobs.finishedAt))
+    .limit(1);
+  const relative = String(last?.result?.cutout_path ?? "");
+  const wanted = cutoutInput(c.category, c.imagePath, relative).input;
+  const input = (last?.input ?? {}) as Partial<typeof wanted>;
+  const palette = relative && input.crop === wanted.crop && input.garment === wanted.garment ? await paletteFromFile(relative).catch(() => null) : null;
+  if (!palette) return enqueueCandidateJobs(c, { only: ["cutout"] });
+  await db
+    .update(candidateChecks)
+    .set({ cutoutPath: relative, ...(c.userConfirmedFields.includes("colors_lab") ? {} : { colorsLab: palette }), updatedAt: new Date() })
+    .where(and(eq(candidateChecks.id, c.id), eq(candidateChecks.status, "evaluating"), eq(candidateChecks.photoMode, "cutout")));
 }
 
 async function applyJob(job: AiJob): Promise<boolean> {
@@ -68,6 +96,8 @@ async function applyJob(job: AiJob): Promise<boolean> {
     if (!c || c.status !== "evaluating") return true;
 
     if (job.kind === "cutout") {
+      // Switched to "keep photo as is" while the cut-out was running: the result isn't wanted.
+      if (c.photoMode === "original") return true;
       const keepColors = c.userConfirmedFields.includes("colors_lab");
       await tx
         .update(candidateChecks)

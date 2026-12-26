@@ -5,23 +5,26 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/closet/field";
 import { FormError, ItemCoreFields, ItemDetailFields, focusFirstError, readErrors, useDraftInUnit } from "@/components/closet/item-form";
+import { PhotoModeChoice } from "@/components/closet/photo-mode-choice";
 import { useUnsavedChangesWarning } from "@/components/closet/use-unsaved-warning";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { draftFromItem, draftToPayload, type DraftSource, type ItemDraft } from "@/lib/wardrobe/draft";
+import type { PhotoMode } from "@/lib/wardrobe/taxonomy";
 
 /** Edit the garment details while deciding. Saved fields are yours: re-reading the photo won't change them. */
-export function CheckDetails({ id, source, price }: { id: string; source: DraftSource; price: number | null }) {
+export function CheckDetails({ id, source, price, photoMode }: { id: string; source: DraftSource; price: number | null; photoMode: PhotoMode }) {
   const router = useRouter();
   const [initial, setInitial] = useState<ItemDraft>(() => draftFromItem(source, "cm"));
   const [stored, setStored] = useState<ItemDraft>(initial);
   const draft = useDraftInUnit(stored);
   const [priceText, setPriceText] = useState(price === null ? "" : String(price));
+  const [photo, setPhoto] = useState<PhotoMode>(photoMode);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [open, setOpen] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
-  const dirty = JSON.stringify(stored) !== JSON.stringify(initial) || priceText !== (price === null ? "" : String(price));
+  const dirty = JSON.stringify(stored) !== JSON.stringify(initial) || priceText !== (price === null ? "" : String(price)) || photo !== photoMode;
   useUnsavedChangesWarning(open && dirty);
 
   async function save(e: React.FormEvent) {
@@ -36,7 +39,7 @@ export function CheckDetails({ id, source, price }: { id: string; source: DraftS
       const res = await fetch(`/api/candidates/${id}`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...payload, price_inr: priceText.trim() || null }),
+        body: JSON.stringify({ ...payload, price_inr: priceText.trim() || null, photo_mode: photo }),
       });
       if (!res.ok) {
         setErrors((await readErrors(res)).errors);
@@ -63,6 +66,7 @@ export function CheckDetails({ id, source, price }: { id: string; source: DraftS
   }
   return (
     <form ref={formRef} onSubmit={save} noValidate className="grid gap-6 border-t border-border pt-5">
+      <PhotoModeChoice value={photo} onChange={setPhoto} disabled={saving} />
       <ItemCoreFields draft={draft} onChange={setStored} errors={errors} />
       <Field path="price_inr" label="Price (₹)" error={errors.price_inr}>
         {(p) => (
@@ -82,6 +86,7 @@ export function CheckDetails({ id, source, price }: { id: string; source: DraftS
           onClick={() => {
             setStored(initial);
             setPriceText(price === null ? "" : String(price));
+            setPhoto(photoMode);
             setErrors({});
             setOpen(false);
           }}

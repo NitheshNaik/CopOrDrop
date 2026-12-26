@@ -23,6 +23,15 @@ describe("check fields", () => {
     expect(missing.ok).toBe(false);
   });
 
+  it("takes a photo choice, and leaves it alone when none is sent", () => {
+    const keep = parseCandidateFields({ name: "x", category: "kurta", photo_mode: "original" });
+    expect(keep.ok && keep.data.photoMode).toBe("original");
+    const none = parseCandidateFields({ name: "x", category: "kurta" });
+    expect(none.ok && "photoMode" in none.data).toBe(false);
+    const bad = parseCandidateFields({ name: "x", category: "kurta", photo_mode: "crop" });
+    expect(!bad.ok && bad.error.issues.map((i) => i.path.join("."))).toEqual(["photo_mode"]);
+  });
+
   it("only knows promote and pass", () => {
     expect(decisionSchema.safeParse({ action: "promote" }).success).toBe(true);
     expect(decisionSchema.safeParse({ action: "delete" }).success).toBe(false);

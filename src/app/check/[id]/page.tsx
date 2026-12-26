@@ -80,6 +80,7 @@ export default async function CheckDetailPage({
               key={c.updatedAt.toISOString()}
               id={c.id}
               price={c.priceInr}
+              photoMode={c.photoMode}
               source={{
                 name: c.name,
                 category: c.category,

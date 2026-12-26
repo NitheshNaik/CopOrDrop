@@ -1,0 +1,1 @@
+ALTER TABLE "candidate_checks" ADD COLUMN "photo_mode" "photo_mode" DEFAULT 'cutout' NOT NULL;

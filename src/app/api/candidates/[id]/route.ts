@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { loadCheck } from "@/lib/candidates/load";
+import { restoreOrQueueCutout } from "@/lib/candidates/pipeline";
 import { deleteCandidate, updateCandidate } from "@/lib/candidates/store";
 import { parseCandidateFields } from "@/lib/candidates/validation";
 import { crossSiteRejection, noStore, tooLarge } from "@/lib/http/guard";
@@ -27,6 +28,10 @@ export async function PATCH(req: Request, { params }: Ctx) {
   const row = await updateCandidate(id, parsed.data);
   if (row === null) return notFound();
   if (row === "decided") return NextResponse.json({ errors: { _form: "This check has already been decided." } }, { status: 409, headers: noStore });
+  // Back to "remove background" (or it never finished): show the earlier cut-out, or make one.
+  if (row.photoMode === "cutout" && !row.cutoutPath) {
+    await restoreOrQueueCutout(row).catch((e: unknown) => console.error("could not restore or queue the cut-out", e instanceof Error ? e.message : e));
+  }
   return NextResponse.json({ ok: true }, { headers: noStore });
 }
 

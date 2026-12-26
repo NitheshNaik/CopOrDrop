@@ -310,9 +310,11 @@ export const candidateChecks = pgTable(
     visualWeight: visualWeightEnum("visual_weight"),
     craftOrigin: text("craft_origin"),
     colorsLab: jsonb("colors_lab").$type<PaletteColor[]>().notNull().default([]),
-    /** Re-encoded without EXIF: candidates/<sha>.jpg. */
+    /** Re-encoded without EXIF: candidates/<sha>.jpg, or .png when the upload is transparent. */
     imagePath: text("image_path").notNull(),
     cutoutPath: text("cutout_path"),
+    /** "original": the photo is shown and read as uploaded, so there is no cut-out. */
+    photoMode: photoModeEnum("photo_mode").notNull().default("cutout"),
     imageSha256: text("image_sha256").notNull(),
     garmentSpecs: jsonb("garment_specs").$type<GarmentSpecs>().notNull(),
     userConfirmedFields: text("user_confirmed_fields").array().notNull().default(sql`'{}'`),
