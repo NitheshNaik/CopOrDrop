@@ -28,6 +28,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Field, fieldId, selectClass } from "./field";
 import { SizeChartHelper } from "./size-chart-helper";
+import { UnitToggle } from "./unit-toggle";
 import { useUnit } from "./use-unit";
 
 export const pillClass =
@@ -196,9 +197,10 @@ export function ItemDetailFields({
     <div className="grid gap-8">
       {draft.category && (fields.length > 0 || draft.category === "shoes") && (
         <section className="grid gap-3 border-t-2 border-border pt-6">
-          <h3 className="text-lg">
-            Measurements <span className="font-normal text-muted-foreground">({draft.unit})</span>
-          </h3>
+          <div className="flex min-h-8 items-center justify-between gap-3">
+            <h3 className="text-lg">Measurements</h3>
+            {fields.length > 0 && <UnitToggle />}
+          </div>
           <p className="text-sm text-muted-foreground">
             Measure the garment, not your body. Leave anything you don’t know blank.
           </p>
