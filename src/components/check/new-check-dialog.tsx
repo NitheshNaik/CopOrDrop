@@ -7,11 +7,13 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 import { Field } from "@/components/closet/field";
 import { FormError, ItemCoreFields, ItemDetailFields, focusFirstError, readErrors, useDraftInUnit } from "@/components/closet/item-form";
+import { ProductLinkField } from "@/components/check/product-link-field";
 import { PhotoPicker } from "@/components/closet/photo-picker";
 import { useUnsavedChangesWarning } from "@/components/closet/use-unsaved-warning";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { LINK_ERROR, normalizeProductLink } from "@/lib/candidates/link";
 import { draftToPayload, emptyDraft, type ItemDraft } from "@/lib/wardrobe/draft";
 
 export function NewCheckDialog({ label = "Check a garment" }: { label?: string }) {
@@ -21,6 +23,7 @@ export function NewCheckDialog({ label = "Check a garment" }: { label?: string }
   const [stored, setStored] = useState<ItemDraft>(() => emptyDraft("cm"));
   const draft = useDraftInUnit(stored);
   const [price, setPrice] = useState("");
+  const [link, setLink] = useState("");
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [owned, setOwned] = useState<string | null>(null);
   const [showDetails, setShowDetails] = useState(false);
@@ -32,13 +35,14 @@ export function NewCheckDialog({ label = "Check a garment" }: { label?: string }
     setFile(null);
     setStored(emptyDraft("cm"));
     setPrice("");
+    setLink("");
     setErrors({});
     setOwned(null);
     setShowDetails(false);
   };
   const fail = (next: Record<string, string>) => {
     setErrors(next);
-    if (Object.keys(next).some((k) => !["photo", "name", "category", "price_inr", "_form"].includes(k))) setShowDetails(true);
+    if (Object.keys(next).some((k) => !["photo", "name", "category", "price_inr", "product_url", "_form"].includes(k))) setShowDetails(true);
     requestAnimationFrame(() => focusFirstError(formRef.current));
   };
 
@@ -51,13 +55,14 @@ export function NewCheckDialog({ label = "Check a garment" }: { label?: string }
     if (!draft.category) local.category = "Choose a category";
     if (!draft.name.trim()) local.name = "Give it a name";
     if (price.trim() && !/^₹?\s*[\d,]+(\.\d+)?$/.test(price.trim())) local.price_inr = "Enter the price in rupees, e.g. 2499";
+    if (link.trim() && !normalizeProductLink(link)) local.product_url = LINK_ERROR;
     if (Object.keys(local).length) return fail(local);
     setSaving(true);
     setOwned(null);
     try {
       const body = new FormData();
       body.set("photo", file!);
-      body.set("fields", JSON.stringify({ ...payload, price_inr: price.trim() || null }));
+      body.set("fields", JSON.stringify({ ...payload, price_inr: price.trim() || null, product_url: link.trim() || null }));
       const res = await fetch("/api/candidates", { method: "POST", body });
       if (res.ok) {
         const { check, duplicate } = (await res.json()) as { check: { id: string }; duplicate: boolean };
@@ -123,6 +128,7 @@ export function NewCheckDialog({ label = "Check a garment" }: { label?: string }
                   />
                 )}
               </Field>
+              <ProductLinkField value={link} onChange={setLink} error={errors.product_url} optional />
             </div>
           </div>
           {owned && (

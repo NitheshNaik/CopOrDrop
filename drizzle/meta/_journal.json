@@ -78,6 +78,13 @@
       "when": 1798295586444,
       "tag": "0010_candidate_photo_mode",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798299575184,
+      "tag": "0011_candidate_product_url",
+      "breakpoints": true
     }
   ]
 }

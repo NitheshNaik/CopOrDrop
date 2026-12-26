@@ -320,6 +320,8 @@ export const candidateChecks = pgTable(
     userConfirmedFields: text("user_confirmed_fields").array().notNull().default(sql`'{}'`),
     aiSuggestions: jsonb("ai_suggestions").$type<AiSuggestions>(),
     priceInr: integer("price_inr"),
+    /** Shop page, http(s) only. Never part of a council packet. */
+    productUrl: text("product_url"),
     status: candidateStatusEnum("status").notNull().default("evaluating"),
     /** Evaluation as it stood when the decision was made. */
     result: jsonb("result").$type<CandidateEvaluation>(),

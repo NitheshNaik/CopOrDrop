@@ -1,0 +1,1 @@
+ALTER TABLE "candidate_checks" ADD COLUMN "product_url" text;

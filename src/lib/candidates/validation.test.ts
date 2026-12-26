@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { choiceSchema, confirmSchema, exportSchema, reviewSchema, ruleSchema } from "@/lib/council/validation";
+import { linkHost } from "./link";
 import { decisionSchema, parseCandidateFields } from "./validation";
 
 const ID = "00000000-0000-4000-8000-000000000001";
@@ -30,6 +31,24 @@ describe("check fields", () => {
     expect(none.ok && "photoMode" in none.data).toBe(false);
     const bad = parseCandidateFields({ name: "x", category: "kurta", photo_mode: "crop" });
     expect(!bad.ok && bad.error.issues.map((i) => i.path.join("."))).toEqual(["photo_mode"]);
+  });
+
+  it("takes a product link, tidies it, and leaves it alone when none is sent", () => {
+    const parse = (product_url?: unknown) => parseCandidateFields({ name: "x", category: "kurta", ...(product_url === undefined ? {} : { product_url }) });
+    const link = (v?: unknown) => {
+      const r = parse(v);
+      return r.ok ? r.data.productUrl : r.error.issues.map((i) => i.path.join("."));
+    };
+    expect(link(" https://www.myntra.com/jeans/1?size=32 ")).toBe("https://www.myntra.com/jeans/1?size=32");
+    expect(link("www.levi.in/511")).toBe("https://www.levi.in/511");
+    expect(link("")).toBeNull();
+    expect(link(null)).toBeNull();
+    const none = parse();
+    expect(none.ok && "productUrl" in none.data).toBe(false);
+    for (const bad of ["javascript:alert(1)", "data:text/html,x", "ftp://shop.com/x", "mailto:a@b.com", "blue jeans", "jeans", `https://a.com/${"x".repeat(2100)}`]) {
+      expect(link(bad)).toEqual(["product_url"]);
+    }
+    expect(linkHost("https://www.myntra.com/jeans/1")).toBe("myntra.com");
   });
 
   it("only knows promote and pass", () => {

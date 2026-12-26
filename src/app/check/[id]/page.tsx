@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
@@ -7,6 +8,7 @@ import { CouncilPanel } from "@/components/check/council-panel";
 import { EaseTape } from "@/components/fit/ease-tape";
 import { CheckActions, DecisionBar } from "@/components/check/decision-bar";
 import { AiRefresh } from "@/components/references/ai-refresh";
+import { linkHost } from "@/lib/candidates/link";
 import { loadCheck, type CheckView, type PieceRef } from "@/lib/candidates/load";
 import { getDb } from "@/lib/db/client";
 import { styleWeights } from "@/lib/db/schema";
@@ -65,6 +67,18 @@ export default async function CheckDetailPage({
                 .filter(Boolean)
                 .join(", ")}
             </p>
+            {c.productUrl && (
+              <a
+                href={c.productUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex max-w-full items-center gap-1.5 justify-self-start py-1 text-sm underline underline-offset-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring"
+              >
+                <span className="truncate">View on {linkHost(c.productUrl)}</span>
+                <ExternalLink aria-hidden className="size-3.5 shrink-0" />
+                <span className="sr-only">(opens in a new tab)</span>
+              </a>
+            )}
             {c.colorsLab.length > 0 && (
               <ul className="mt-1 flex gap-1.5" aria-label="Colours">
                 {c.colorsLab.slice(0, 4).map((col) => (
@@ -80,6 +94,7 @@ export default async function CheckDetailPage({
               key={c.updatedAt.toISOString()}
               id={c.id}
               price={c.priceInr}
+              productUrl={c.productUrl}
               photoMode={c.photoMode}
               source={{
                 name: c.name,

@@ -42,14 +42,27 @@ export function useDraftInUnit(draft: ItemDraft): ItemDraft {
   return convertDraftUnit(draft, unit);
 }
 
+export function ItemNameField({ draft, onChange, errors }: { draft: ItemDraft; onChange: (next: ItemDraft) => void; errors: Errors }) {
+  return (
+    <Field path="name" label="Name" hint="What you’d call it, e.g. “Ivory chanderi kurta”" error={errors.name}>
+      {(a) => (
+        <Input {...a} name="name" autoComplete="off" maxLength={120} value={draft.name} onChange={(e) => onChange({ ...draft, name: e.target.value })} />
+      )}
+    </Field>
+  );
+}
+
 export function ItemCoreFields({
   draft,
   onChange,
   errors,
+  showName = true,
 }: {
   draft: ItemDraft;
   onChange: (next: ItemDraft) => void;
   errors: Errors;
+  /** False when the form shows <ItemNameField /> somewhere else. */
+  showName?: boolean;
 }) {
   const subOptions = draft.category ? SUB_CATEGORIES[draft.category] : undefined;
   return (
@@ -79,18 +92,7 @@ export function ItemCoreFields({
       </fieldset>
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field path="name" label="Name" hint="What you’d call it, e.g. “Ivory chanderi kurta”" error={errors.name}>
-          {(a) => (
-            <Input
-              {...a}
-              name="name"
-              autoComplete="off"
-              maxLength={120}
-              value={draft.name}
-              onChange={(e) => onChange({ ...draft, name: e.target.value })}
-            />
-          )}
-        </Field>
+        {showName && <ItemNameField draft={draft} onChange={onChange} errors={errors} />}
 
         {draft.category && (
           <Field path="sub_category" label="Type" error={errors.sub_category}>

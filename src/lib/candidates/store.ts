@@ -77,6 +77,7 @@ export async function createCandidate(bytes: Uint8Array, input: CandidateFields)
         imagePath: relative,
         imageSha256: sha,
         priceInr: input.priceInr,
+        productUrl: input.productUrl ?? null,
         userConfirmedFields: confirmedFieldPaths(input.fields),
       })
       .returning();
@@ -120,6 +121,7 @@ export async function updateCandidate(id: string, input: CandidateFields): Promi
       .set({
         ...cols,
         priceInr: input.priceInr,
+        ...(input.productUrl !== undefined ? { productUrl: input.productUrl } : {}),
         ...(input.photoMode ? { photoMode: input.photoMode } : {}),
         ...(input.photoMode === "original" ? { cutoutPath: null, ...(palette && !keepColors ? { colorsLab: palette } : {}) } : {}),
         userConfirmedFields: mergeConfirmed(cur.userConfirmedFields, confirmed),
