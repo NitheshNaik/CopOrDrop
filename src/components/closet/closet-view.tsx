@@ -1,8 +1,10 @@
 "use client";
 
-import { MotionConfig } from "motion/react";
-import { useRouter } from "next/navigation";
-import { useEffect, useRef } from "react";
+import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { AnimatePresence, motion, MotionConfig } from "motion/react";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { Button } from "@/components/ui/button";
 import type { ItemAiStatus } from "@/lib/ai/jobs";
 import type { WardrobeItem } from "@/lib/db/schema";
 import { filtersToSearch, type ClosetFilters } from "@/lib/wardrobe/filters";
@@ -13,7 +15,20 @@ import { ItemCard } from "./item-card";
 import { ItemInspector } from "./item-inspector";
 import { PageHeader } from "@/components/page-header";
 
-const isNarrow = () => window.matchMedia("(max-width: 1023px)").matches;
+const NARROW = "(max-width: 1023px)";
+/** Phones and small tablets: the details panel covers the whole screen. */
+const useNarrow = () =>
+  useSyncExternalStore(
+    (onChange) => {
+      const mq = window.matchMedia(NARROW);
+      mq.addEventListener("change", onChange);
+      return () => mq.removeEventListener("change", onChange);
+    },
+    () => window.matchMedia(NARROW).matches,
+    () => false,
+  );
+
+const EASE = [0.16, 1, 0.3, 1] as const;
 
 const busy = (s: ItemAiStatus | undefined) =>
   Boolean(s && Object.values(s).some((j) => j && (j.status === "queued" || j.status === "running")));
@@ -46,7 +61,7 @@ function useAiPolling(aiStatus: Record<string, ItemAiStatus>) {
 export function ClosetView({
   items,
   filters,
-  selected,
+  selected: loaded,
   totalCount,
   kindCounts,
   aiStatus,
@@ -59,36 +74,82 @@ export function ClosetView({
   aiStatus: Record<string, ItemAiStatus>;
 }) {
   useAiPolling(aiStatus);
-  const filterState = useClosetFilters(filters, selected?.id ?? null);
+  const router = useRouter();
+  const narrow = useNarrow();
+  // The open garment follows the URL in the browser. Every listed garment is already loaded, so
+  // opening one needs no server round trip; `loaded` covers links to a garment outside the list.
+  const openId = useSearchParams().get("item");
+  const selected = openId ? (items.find((i) => i.id === openId) ?? (loaded?.id === openId ? loaded : null)) : null;
+  const selectedId = selected?.id ?? null;
+
+  const filterState = useClosetFilters(filters, selectedId);
   const pending = filterState.pending;
-  const listScroll = useRef(0);
-  const lastSelected = useRef<string | null>(null);
+  /** Which way the panel's content moves: 1 next, -1 previous, 0 opening. */
+  const [direction, setDirection] = useState(0);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const editing = selectedId !== null && editingId === selectedId;
+  const unsaved = useRef(false);
 
-  // Phones show list and record separately: remember list position, restore on return.
+  const index = items.findIndex((i) => i.id === selectedId);
+  const previous = index > 0 ? items[index - 1]! : null;
+  const next = index >= 0 ? (items[index + 1] ?? null) : null;
+
+  function show(id: string | null) {
+    const to = items.findIndex((i) => i.id === id);
+    setDirection(selectedId && id && index >= 0 && to >= 0 ? Math.sign(to - index) : 0);
+    setEditingId(null);
+    unsaved.current = false;
+    window.history.replaceState(null, "", `/closet${filtersToSearch(filters, id)}`);
+  }
+
+  /** Open, switch or close, asking first if an edit would be lost. */
+  function select(id: string | null) {
+    if (id === selectedId) return;
+    if (editing && unsaved.current && !window.confirm("Leave without saving your changes?")) return;
+    show(id);
+  }
+
+  // Keyboard and screen readers follow the panel in, and go back to the card on the way out.
+  const wasOpen = useRef(selectedId);
   useEffect(() => {
-    if (selected) {
-      lastSelected.current = selected.id;
-      if (isNarrow()) window.scrollTo({ top: 0 });
-    } else if (lastSelected.current) {
-      const id = lastSelected.current;
-      lastSelected.current = null;
-      if (isNarrow()) window.scrollTo({ top: listScroll.current });
-      document.getElementById(`card-${id}`)?.focus({ preventScroll: true });
-    }
-  }, [selected]);
+    const before = wasOpen.current;
+    wasOpen.current = selectedId;
+    if (selectedId && !before) document.getElementById("inspector-title")?.focus({ preventScroll: true });
+    else if (!selectedId && before) document.getElementById(`card-${before}`)?.focus({ preventScroll: true });
+  }, [selectedId]);
 
-  const index = selected ? items.findIndex((i) => i.id === selected.id) : -1;
-  const nextId = index >= 0 ? (items[index + 1] ?? items[index - 1])?.id ?? null : null;
+  // Full-screen panel: the list behind it stays where it was.
+  const covered = narrow && selectedId !== null;
+  useEffect(() => {
+    if (!covered) return;
+    const root = document.documentElement;
+    root.style.overflow = "hidden";
+    return () => {
+      root.style.overflow = "";
+    };
+  }, [covered]);
+
+  const onEscape = useRef(() => {});
+  useEffect(() => {
+    onEscape.current = () => {
+      if (selectedId && !editing) select(null);
+    };
+  });
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      // A dialog or menu on top gets Escape first.
+      if (document.querySelector('[role="dialog"][data-state="open"], [role="menu"][data-state="open"]')) return;
+      onEscape.current();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
 
   return (
     <MotionConfig reducedMotion="user">
-      <div
-        className={cn(
-          "mx-auto grid max-w-[1440px] gap-10 px-5 py-10 sm:px-8 lg:gap-12",
-          selected && "lg:grid-cols-[minmax(0,1fr)_420px]",
-        )}
-      >
-        <section aria-labelledby="closet-title" className={cn("grid content-start gap-8", selected && "max-lg:hidden")}>
+      <div className="mx-auto max-w-[1440px] px-5 py-10 sm:px-8">
+        <section aria-labelledby="closet-title" className="grid content-start gap-8" inert={covered}>
           <PageHeader
             id="closet-title"
             title="Closet"
@@ -125,8 +186,7 @@ export function ClosetView({
                 <ul
                   aria-label="Garments"
                   className={cn(
-                    "grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity sm:grid-cols-3 xl:grid-cols-4",
-                    selected ? "lg:grid-cols-3 xl:grid-cols-4" : "lg:grid-cols-4 xl:grid-cols-5",
+                    "grid grid-cols-2 gap-x-4 gap-y-8 transition-opacity sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5",
                     pending && "opacity-60",
                   )}
                 >
@@ -135,12 +195,10 @@ export function ClosetView({
                       key={item.id}
                       item={item}
                       href={`/closet${filtersToSearch(filters, item.id)}`}
-                      selected={item.id === selected?.id}
+                      selected={item.id === selectedId}
                       eager={i < 8}
                       ai={aiStatus[item.id]}
-                      onOpen={() => {
-                        listScroll.current = window.scrollY;
-                      }}
+                      onOpen={() => select(item.id)}
                     />
                   ))}
                 </ul>
@@ -149,12 +207,61 @@ export function ClosetView({
           )}
         </section>
 
-        {selected && (
-          <aside aria-label="Garment details" className="lg:sticky lg:top-6 lg:max-h-[calc(100dvh-3rem)] lg:self-start lg:overflow-y-auto lg:pr-1">
-            <ItemInspector key={selected.id} item={selected} filters={filters} nextId={nextId} ai={aiStatus[selected.id]} />
-          </aside>
-        )}
       </div>
+
+      <AnimatePresence initial={false}>
+        {selected && (
+          <motion.aside
+            key="details"
+            aria-label="Garment details"
+            initial={{ x: "102%" }}
+            animate={{ x: 0, transition: { duration: 0.42, ease: EASE } }}
+            exit={{ x: "102%", transition: { duration: 0.24, ease: [0.5, 0, 0.75, 0] } }}
+            className="fixed inset-y-0 right-0 z-40 flex w-full flex-col bg-background lg:w-[480px] lg:border-l-2 lg:border-foreground lg:shadow-[-8px_0_0_color-mix(in_oklab,var(--shade)_12%,transparent)]"
+          >
+            <div className="flex h-14 shrink-0 items-center gap-1 border-b-2 border-border bg-paper-2 px-3">
+              {index >= 0 && (
+                <>
+                  <Button variant="ghost" size="icon" aria-label="Previous garment" disabled={!previous || editing} onClick={() => previous && select(previous.id)}>
+                    <ChevronLeft aria-hidden />
+                  </Button>
+                  <Button variant="ghost" size="icon" aria-label="Next garment" disabled={!next || editing} onClick={() => next && select(next.id)}>
+                    <ChevronRight aria-hidden />
+                  </Button>
+                  <p className="ml-1 text-sm text-muted-foreground tabular-nums" aria-live="polite">
+                    {index + 1} of {items.length}
+                  </p>
+                </>
+              )}
+              <Button variant="ghost" size="icon" className="ml-auto" aria-label="Close details" onClick={() => select(null)}>
+                <X aria-hidden />
+              </Button>
+            </div>
+            <ItemInspector
+              key={selected.id}
+              item={selected}
+              ai={aiStatus[selected.id]}
+              direction={direction}
+              editing={editing}
+              onEditingChange={(on) => {
+                unsaved.current = false;
+                setEditingId(on ? selected.id : null);
+              }}
+              onDraftChange={() => {
+                unsaved.current = true;
+              }}
+              onDeleted={() => {
+                show((next ?? previous)?.id ?? null);
+                router.refresh();
+              }}
+              onRestored={(id) => {
+                show(id);
+                router.refresh();
+              }}
+            />
+          </motion.aside>
+        )}
+      </AnimatePresence>
     </MotionConfig>
   );
 }

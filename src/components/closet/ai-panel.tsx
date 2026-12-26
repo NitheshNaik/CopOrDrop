@@ -60,9 +60,9 @@ export function AiPanel({
   }
 
   return (
-    <section aria-labelledby="ai-heading" className="grid gap-3 border-t border-border pt-5">
+    <section aria-labelledby="ai-heading" className="grid gap-3 border-t-2 border-border pt-6">
       <div className="flex items-center justify-between gap-3">
-        <h3 id="ai-heading" className="flex items-center gap-2 font-sans text-base font-medium tracking-normal">
+        <h3 id="ai-heading" className="flex items-center gap-2 text-lg">
           <Sparkles aria-hidden className="size-4" /> AI suggestions
         </h3>
         <Button variant="ghost" size="sm" disabled={busy !== null || running.length > 0} onClick={() => rerun(true)}>
@@ -70,7 +70,7 @@ export function AiPanel({
         </Button>
       </div>
 
-      <div aria-live="polite" className="grid gap-1 text-sm">
+      <div aria-live="polite" className="grid gap-1 text-sm empty:hidden">
         {running.map((k) => (
           <p key={k} className="text-muted-foreground">
             {JOB_LABELS[k].busy}

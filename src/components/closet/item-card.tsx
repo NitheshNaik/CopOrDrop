@@ -37,7 +37,13 @@ export function ItemCard({
         href={href}
         scroll={false}
         replace
-        onClick={onOpen}
+        prefetch={false}
+        onClick={(e) => {
+          // Ctrl/Shift-click still opens the link in a new tab or window.
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+          e.preventDefault();
+          onOpen();
+        }}
         aria-current={selected ? "true" : undefined}
         className={cn(
           "group block rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/60",
@@ -58,7 +64,7 @@ export function ItemCard({
             fill
             sizes="(min-width: 1280px) 16vw, (min-width: 1024px) 22vw, (min-width: 640px) 30vw, 46vw"
             loading={eager ? "eager" : "lazy"}
-            className="cutout-shadow object-contain p-2"
+            className="cutout-shadow object-contain p-2 transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03]"
           />
         </div>
         <div className="mt-2.5 grid gap-0.5">
