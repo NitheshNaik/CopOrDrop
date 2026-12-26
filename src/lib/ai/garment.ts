@@ -28,10 +28,11 @@ export function garmentFor(category: Category): GarmentPart | null {
 
 /** Cut-out job input for a garment photo, plus the memo key that tells apart old whole-person cut-outs. */
 /**
- * Version of the cut-out's framing. The worker now crops every cut-out tightly to the garment;
- * cut-outs made before that kept the photo's whole frame, so they must not be reused.
+ * Version of the cut-out method: change it when the worker's output changes, so older cut-outs
+ * aren't reused. "tight" cropped to the garment; "tight-alpha" also keeps an upload's own
+ * transparency (before, it turned black and left spots around the cloth).
  */
-export const CUTOUT_CROP = "tight";
+export const CUTOUT_CROP = "tight-alpha";
 
 export function cutoutInput(category: Category, imagePath: string, outputPath: string) {
   const garment = garmentFor(category);

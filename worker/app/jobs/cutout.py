@@ -33,6 +33,13 @@ MIN_GARMENT_SHARE = 0.15
 MIN_WEARER_SHARE = 0.08
 # Specks of "garment" smaller than this share of the garment are dropped.
 MIN_PIECE_SHARE = 0.01
+# ---- Already cut out: uploads with their own transparency ----------------------------------
+# A photo with at least this share of clear pixels was cut out before it was uploaded. Its own
+# edges are kept: the models would only punch holes in pale or checked cloth.
+MIN_CLEAR_SHARE = 0.05
+# On such an upload the clothing model must find this much non-garment before anything is
+# removed: a real wearer is most of the figure, a misread flat lay only loses patches (~15%).
+MIN_WEARER_SHARE_CUT = 0.3
 # ---- Tight crop: every cut-out is cropped to the garment ----------------------------------
 # Background removal keeps the photo's whole frame, so a shoe shot from a metre away would be a
 # small shoe inside a big transparent canvas. Every cut-out is cropped to what's left.
@@ -47,16 +54,45 @@ class CutoutError(RuntimeError):
     pass
 
 
-def load_upright(path) -> Image.Image:
+def load_upright_rgba(path) -> Image.Image:
     with Image.open(path) as im:
         im = ImageOps.exif_transpose(im)  # phone photos are often rotated via EXIF
-        return im.convert("RGB")
+        return im.convert("RGBA")
+
+
+def on_white(rgba: Image.Image) -> Image.Image:
+    """Flatten onto white. A plain convert("RGB") exposes the black hidden under clear pixels."""
+    canvas = Image.new("RGB", rgba.size, (255, 255, 255))
+    canvas.paste(rgba, mask=rgba.getchannel("A"))
+    return canvas
+
+
+def load_upright(path) -> Image.Image:
+    return on_white(load_upright_rgba(path))
+
+
+def own_alpha(rgba: Image.Image) -> np.ndarray | None:
+    """The upload's own transparency without stray specks, or None if it isn't already cut out."""
+    from scipy import ndimage
+
+    alpha = np.asarray(rgba.getchannel("A"))
+    if (alpha < 16).mean() < MIN_CLEAR_SHARE:
+        return None
+    pieces, count = ndimage.label(alpha >= 16)
+    if count == 0:
+        return None
+    sizes = np.bincount(pieces.ravel())
+    sizes[0] = 0  # the clear background
+    keep = sizes >= max(1, MIN_PIECE_SHARE * sizes.max())
+    return np.where(keep[pieces], alpha, 0).astype(np.uint8)
 
 
 ClothSegmenter = Callable[[Image.Image], dict[str, np.ndarray]]
 
 
-def garment_alpha(alpha: np.ndarray, parts: dict[str, np.ndarray], garment: str) -> np.ndarray | None:
+def garment_alpha(
+    alpha: np.ndarray, parts: dict[str, np.ndarray], garment: str, min_wearer_share: float = MIN_WEARER_SHARE
+) -> np.ndarray | None:
     """The cut-out's alpha restricted to the garment, or None to keep the plain cut-out.
 
     `parts` maps "upper" / "lower" / "full" to 0–255 masks the size of `alpha`.
@@ -75,7 +111,7 @@ def garment_alpha(alpha: np.ndarray, parts: dict[str, np.ndarray], garment: str)
         cloth |= parts[label] >= 128
     garment_px = fg & cloth
     garment_share = garment_px.sum() / n_fg
-    if garment_share < MIN_GARMENT_SHARE or 1 - garment_share < MIN_WEARER_SHARE:
+    if garment_share < MIN_GARMENT_SHARE or 1 - garment_share < min_wearer_share:
         return None
 
     # Drop stray specks (a patch of similar colour elsewhere), keep every real piece.
@@ -136,14 +172,20 @@ def run_cutout(
     if not src.is_file():
         raise CutoutError("original photo is missing")
 
-    image = load_upright(src)
-    image.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
-    rgba = remove(image, model).convert("RGBA")
+    upload = load_upright_rgba(src)
+    upload.thumbnail((max_side, max_side), Image.Resampling.LANCZOS)
+    image = on_white(upload)
+    alpha = own_alpha(upload)
+    if alpha is None:
+        rgba = remove(image, model).convert("RGBA")
+    else:
+        rgba = upload
+        rgba.putalpha(Image.fromarray(alpha))
 
     garment = job_input.get("garment")
     garment_only = False
     if isinstance(garment, str) and garment in GARMENT_PARTS and segment_cloth is not None:
-        restricted = garment_alpha(np.asarray(rgba.getchannel("A")), segment_cloth(image), garment)
+        restricted = garment_alpha(np.asarray(rgba.getchannel("A")), segment_cloth(image), garment, MIN_WEARER_SHARE if alpha is None else MIN_WEARER_SHARE_CUT)
         if restricted is not None:
             rgba.putalpha(Image.fromarray(restricted))
             garment_only = True

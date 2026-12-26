@@ -233,3 +233,63 @@ def test_every_cutout_is_cropped_tightly(tmp_path):
     )
     assert (result["width"], result["height"]) == (204, 64)  # shoe + 2 px margin each side
     assert result["foreground_ratio"] == 0.1
+
+
+# ---- Uploads that are already cut out ------------------------------------------------------
+
+
+def never_remove(image, model):
+    raise AssertionError("an upload that is already cut out must not go through background removal")
+
+
+def write_transparent(path, box=(50, 40, 150, 260), size=(200, 300), speck=None):
+    """A beige garment on clear pixels whose hidden colour is black, as image editors save them."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    px = np.zeros((size[1], size[0], 4), dtype=np.uint8)
+    left, top, right, bottom = box
+    px[top:bottom, left:right] = (220, 210, 190, 255)
+    if speck:
+        x, y = speck
+        px[y : y + 4, x : x + 4] = (255, 255, 255, 255)
+    Image.fromarray(px, "RGBA").save(path, format="WEBP", lossless=True, exact=True)
+
+
+def test_transparent_upload_keeps_its_own_edges_without_black(tmp_path):
+    write_transparent(tmp_path / "originals" / "t.webp", speck=(140, 270))
+    result = run_cutout(
+        {"image_path": "originals/t.webp", "output_path": "cutouts/t.png"}, "m", media_dir=str(tmp_path), max_side=2048, remove=never_remove
+    )
+    with Image.open(tmp_path / "cutouts" / "t.png") as out:
+        px = np.asarray(out)
+    solid = px[px[..., 3] > 0]
+    assert len(solid) == 100 * 220  # the garment only: no background, no watermark speck
+    assert solid[:, :3].min() >= 190  # nothing black came through
+    assert result["garment_only"] is False
+
+
+@pytest.mark.parametrize(("cloth_rows", "garment_only"), [(0.85, False), (0.4, True)])
+def test_transparent_upload_only_loses_a_real_wearer(tmp_path, cloth_rows, garment_only):
+    write_transparent(tmp_path / "originals" / "w.webp")
+
+    def segment(image):
+        upper = np.zeros((image.height, image.width), dtype=np.uint8)
+        upper[40 : 40 + round(220 * cloth_rows), :] = 255
+        return {"upper": upper, "lower": np.zeros_like(upper), "full": np.zeros_like(upper)}
+
+    result = run_cutout(
+        {"image_path": "originals/w.webp", "output_path": "cutouts/w.png", "garment": "upper"},
+        "m", media_dir=str(tmp_path), max_side=2048, remove=never_remove, segment_cloth=segment,
+    )
+    assert result["garment_only"] is garment_only
+
+
+def test_nearly_opaque_upload_still_has_its_background_removed_on_white(tmp_path):
+    write_transparent(tmp_path / "originals" / "r.webp", box=(0, 0, 200, 297))  # 1% clear
+    seen = []
+
+    def remove(image, model):
+        seen.append(image.getpixel((100, 299)))
+        return fake_remove(0.5)(image, model)
+
+    run_cutout({"image_path": "originals/r.webp", "output_path": "cutouts/r.png"}, "m", media_dir=str(tmp_path), max_side=2048, remove=remove)
+    assert seen == [(255, 255, 255)]

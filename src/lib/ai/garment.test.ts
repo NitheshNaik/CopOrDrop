@@ -17,12 +17,12 @@ describe("garment-only cut-outs", () => {
 
   it("only garments the clothing model knows get a garment input; every cut-out is a tight crop", () => {
     expect(cutoutInput("shirt", "originals/a.jpg", "cutouts/a.png")).toEqual({
-      input: { image_path: "originals/a.jpg", output_path: "cutouts/a.png", crop: "tight", garment: "upper" },
-      memoKey: { crop: "tight", garment: "upper" },
+      input: { image_path: "originals/a.jpg", output_path: "cutouts/a.png", crop: "tight-alpha", garment: "upper" },
+      memoKey: { crop: "tight-alpha", garment: "upper" },
     });
     expect(cutoutInput("shoes", "originals/a.jpg", "cutouts/a.png")).toEqual({
-      input: { image_path: "originals/a.jpg", output_path: "cutouts/a.png", crop: "tight" },
-      memoKey: { crop: "tight" },
+      input: { image_path: "originals/a.jpg", output_path: "cutouts/a.png", crop: "tight-alpha" },
+      memoKey: { crop: "tight-alpha" },
     });
   });
 });
