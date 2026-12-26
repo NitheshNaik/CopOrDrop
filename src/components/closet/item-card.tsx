@@ -24,6 +24,9 @@ export function ItemCard({
 }) {
   const working = (["cutout", "tag"] as const).find((k) => ai?.[k] && ["queued", "running"].includes(ai[k]!.status));
   const failed = (["cutout", "tag"] as const).find((k) => ai?.[k]?.status === "failed");
+  // Same test as the panel's AI suggestions list: something is waiting for Keep, Edit or Use.
+  const s = item.aiSuggestions;
+  const needsReview = !working && Object.keys(s?.filled ?? {}).length + Object.keys(s?.proposals ?? {}).length > 0;
   const type = item.subCategory ? subCategoryLabel(item.subCategory) : null;
   const notes = [
     item.tailoringNote?.trim() ? "Needs tailoring" : null,
@@ -66,6 +69,11 @@ export function ItemCard({
             loading={eager ? "eager" : "lazy"}
             className="cutout-shadow object-contain p-2 transition-transform duration-300 ease-(--ease-out) group-hover:scale-[1.03]"
           />
+          {needsReview && (
+            <span title="AI suggestions to review" className="absolute top-2.5 right-2.5 z-10 size-2 rounded-full bg-primary">
+              <span className="sr-only">AI suggestions to review</span>
+            </span>
+          )}
         </div>
         <div className="mt-2.5 grid gap-0.5">
           <p className={cn("line-clamp-2 text-sm leading-snug font-bold", selected && "text-primary")}>{item.name}</p>
